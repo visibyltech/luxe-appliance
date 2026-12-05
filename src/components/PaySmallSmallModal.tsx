@@ -46,7 +46,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
 
   const [durationWeeks, setDurationWeeks] = useState<number>(durations[1] || durations[0] || 8);
   const [frequency, setFrequency] = useState<'daily' | 'weekly' | 'biweekly' | 'monthly' | 'flexible'>('daily');
-  const [initialDeposit, setInitialDeposit] = useState<number>(minDeposit);
+  const [initialDeposit, setInitialDeposit] = useState<number>(1000);
   const [fullName, setFullName] = useState(profile?.displayName || user?.displayName || '');
   const [phone, setPhone] = useState(profile?.phone || '');
   const [stateName, setStateName] = useState(profile?.defaultState || 'Lagos');
