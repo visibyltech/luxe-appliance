@@ -36,7 +36,7 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerified() && request.auth.token.email == 'usitakatelvin@gmail.com';
+      return isVerified() && request.auth.token.email == 'ufuomamolly@gmail.com';
     }
 
     function isAdmin() {
@@ -509,48 +509,31 @@ service cloud.firestore {
     match /savings_plans/{planId} {
       allow get: if isValidId(planId) && isVerified() && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isVerified() && (existing().userId == request.auth.uid || isAdmin());
-      allow create: if isValidId(planId) && isVerified() && isValidSavingsPlan(incoming()) &&
-        incoming().userId == request.auth.uid &&
-        exists(/databases/$(database)/documents/products/$(incoming().productId)) &&
-        incoming().releaseApproved == false &&
-        incoming().status == 'active' &&
-        incoming().amountPaidNgn >= incoming().minInstallmentNgn &&
-        incoming().outstandingNgn == (incoming().totalPriceNgn - incoming().amountPaidNgn) &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time;
-      allow update: if isValidId(planId) && isVerified() && isValidSavingsPlan(incoming()) &&
+      // Savings balances and payment history are financial records. Only the trusted
+      // payment backend (Admin SDK) may create or credit plans; clients cannot do so.
+      allow create: if false;
+      allow update: if isValidId(planId) && isVerified() && isAdmin() &&
+        isValidSavingsPlan(incoming()) &&
         incoming().userId == existing().userId &&
         incoming().productId == existing().productId &&
         incoming().totalPriceNgn == existing().totalPriceNgn &&
         incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time && (
-          isAdmin() ||
-          (
-            existing().userId == request.auth.uid &&
-            existing().status == 'active' &&
-            incoming().releaseApproved == existing().releaseApproved &&
-            incoming().amountPaidNgn > existing().amountPaidNgn &&
-            incoming().outstandingNgn == (existing().totalPriceNgn - incoming().amountPaidNgn) &&
-            incoming().status in ['active', 'completed'] &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'amountPaidNgn', 'outstandingNgn', 'status', 'paymentHistory', 'nextReminderAt', 'updatedAt'
-            ])
-          )
-        );
+        incoming().updatedAt == request.time;
       allow delete: if isValidId(planId) && isAdmin();
     }
 
     match /payments/{paymentRef} {
       allow get: if isValidId(paymentRef) && isVerified() && (existing().userId == request.auth.uid || isAdmin());
       allow list: if isVerified() && (existing().userId == request.auth.uid || isAdmin());
+      // Customers may record an unverified bank-transfer claim only. A client-supplied
+      // "verificationProof" is not evidence of a settled payment. Verified payment
+      // records must be written by the trusted payment backend (Admin SDK).
       allow create: if isValidId(paymentRef) && isVerified() && isValidPaymentRecord(incoming()) &&
         incoming().userId == request.auth.uid &&
         incoming().reference == paymentRef &&
-        incoming().createdAt == request.time && (
-          isAdmin() ||
-          (incoming().gateway == 'bank_transfer' && incoming().status == 'pending') ||
-          (incoming().gateway == 'paystack' && incoming().status == 'verified' && isNonEmptyString(incoming().verificationProof, 256))
-        );
+        incoming().createdAt == request.time &&
+        incoming().gateway == 'bank_transfer' &&
+        incoming().status == 'pending';
       allow update, delete: if isValidId(paymentRef) && isAdmin() && (request.method == 'delete' || isValidPaymentRecord(incoming()));
     }
 
