@@ -362,7 +362,7 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
                 No active Pay Small Small plans yet
               </p>
               <p className="text-sm text-slate-600">
-                Select &ldquo;Pay Small Small&rdquo; on any eligible appliance to start saving from ₦5,000.
+                Select &ldquo;Pay Small Small&rdquo; on any eligible appliance to start saving from ₦1,000.
               </p>
             </div>
           ) : (
@@ -465,7 +465,7 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
                         <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg flex flex-wrap items-end gap-3">
                           <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              Installment Amount (₦)
+                              Choose Your Payment Amount (₦)
                             </label>
                             <input
                               type="number"
