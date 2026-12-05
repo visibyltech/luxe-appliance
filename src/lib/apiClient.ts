@@ -177,12 +177,9 @@ export async function submitCrediblyBnplApplication(payload: {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  bvnLast4: string;
-  monthlyIncomeNgn: number;
-  employmentStatus: string;
-  tenureMonths: number;
   totalNgn: number;
   items: unknown[];
+  shippingAddress: { state: string; city: string; address: string; deliveryFeeNgn: number };
 }): Promise<{
   configured: boolean;
   isLiveCredibly: boolean;

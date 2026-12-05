@@ -240,13 +240,9 @@ export interface BnplApplication {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  bvnLast4: string;
-  monthlyIncomeNgn: number;
-  employmentStatus: string;
   orderId: string;
   items: CartItem[];
   totalNgn: number;
-  tenureMonths: number;
   status: 'awaiting_credentials' | 'submitted' | 'under_review' | 'approved' | 'declined' | 'completed';
   providerMessage: string;
   isLiveCredibly: boolean;

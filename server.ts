@@ -532,26 +532,20 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
     customerName,
     customerEmail,
     customerPhone,
-    bvnLast4,
-    monthlyIncomeNgn,
-    employmentStatus,
-    tenureMonths,
     totalNgn,
     items,
+    shippingAddress,
   } = req.body as {
     applicationNumber?: string;
     customerName?: string;
     customerEmail?: string;
     customerPhone?: string;
-    bvnLast4?: string;
-    monthlyIncomeNgn?: number;
-    employmentStatus?: string;
-    tenureMonths?: number;
     totalNgn?: number;
     items?: unknown[];
+    shippingAddress?: { state?: string; city?: string; address?: string; deliveryFeeNgn?: number };
   };
 
-  if (!customerName || !customerEmail || !customerPhone || !totalNgn || !tenureMonths) {
+  if (!customerName || !customerEmail || !customerPhone || !totalNgn || !shippingAddress?.state || !shippingAddress?.city || !shippingAddress?.address || typeof shippingAddress?.deliveryFeeNgn !== 'number') {
     res.status(400).json({ error: 'Missing required BNPL applicant fields' });
     return;
   }
@@ -584,13 +578,10 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
           name: customerName,
           email: customerEmail,
           phone: customerPhone,
-          bvn_last4: bvnLast4,
-          monthly_income_ngn: monthlyIncomeNgn,
-          employment_status: employmentStatus,
         },
         loan_amount_ngn: totalNgn,
-        tenure_months: tenureMonths,
         items,
+        delivery: { state: shippingAddress.state, city: shippingAddress.city, address: shippingAddress.address, fee_ngn: shippingAddress.deliveryFeeNgn },
       }),
     });
 
