@@ -533,12 +533,8 @@ export async function createBnplApplicationRecord(params: {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  bvnLast4: string;
-  monthlyIncomeNgn: number;
-  employmentStatus: string;
   items: CartItem[];
   totalNgn: number;
-  tenureMonths: number;
   status: 'awaiting_credentials' | 'submitted' | 'under_review';
   providerMessage: string;
   isLiveCredibly: boolean;
@@ -597,13 +593,9 @@ export async function createBnplApplicationRecord(params: {
       customerName: params.customerName.slice(0, 120),
       customerEmail: params.customerEmail.slice(0, 200),
       customerPhone: params.customerPhone.slice(0, 32),
-      bvnLast4: params.bvnLast4.slice(0, 4),
-      monthlyIncomeNgn: params.monthlyIncomeNgn,
-      employmentStatus: params.employmentStatus.slice(0, 64),
       orderId: orderRef.id,
       items: params.items.slice(0, 30),
       totalNgn: params.totalNgn,
-      tenureMonths: params.tenureMonths,
       status: params.status,
       providerMessage: params.providerMessage.slice(0, 500),
       isLiveCredibly: params.isLiveCredibly,
@@ -627,7 +619,7 @@ export async function createBnplApplicationRecord(params: {
       userId: 'ADMIN',
       type: 'admin_alert',
       title: `New Credibly BNPL Application (${params.applicationNumber})`,
-      message: `${params.customerName} applied for ₦${params.totalNgn.toLocaleString()} (${params.tenureMonths} months). Status: ${params.status}.`,
+      message: `${params.customerName} started a Credibly financing application for ₦${params.totalNgn.toLocaleString()}. Status: ${params.status}.`,
       channel: 'in_app',
       deliveryStatus: 'sent',
       relatedId: appRef.id,
