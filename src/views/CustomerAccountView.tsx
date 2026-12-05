@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { sendEmailVerification, signOut, User } from 'firebase/auth';
+import { signOut, User } from 'firebase/auth';
 import {
   Bell,
   CheckCircle2,
@@ -234,36 +234,6 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-      {/* Verification Guard Banner */}
-      {!user.emailVerified && (
-        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs sm:text-sm text-amber-950">
-            Please verify your email address (<span className="font-mono">{user.email}</span>) to
-            unlock orders, savings plans, and database writes.
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => sendEmailVerification(user)}
-              className="px-3 py-1.5 bg-amber-900 text-white text-xs font-semibold rounded-lg"
-            >
-              Resend Email
-            </button>
-            <button
-              type="button"
-              onClick={async () => {
-                await user.reload();
-                window.location.reload();
-              }}
-              className="px-3 py-1.5 border border-amber-400 text-amber-950 text-xs font-semibold rounded-lg"
-            >
-              I’ve Verified
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 mb-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700 mb-1">
