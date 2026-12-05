@@ -204,7 +204,7 @@ export interface SavingsPlan {
   outstandingNgn: number;
   minInstallmentNgn: number;
   durationWeeks: number;
-  installmentFrequency: 'weekly' | 'biweekly' | 'monthly' | 'flexible';
+  installmentFrequency: 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'flexible';
   status: 'active' | 'completed' | 'released' | 'cancelled';
   releaseApproved: boolean;
   shippingState: string;

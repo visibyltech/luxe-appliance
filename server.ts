@@ -171,7 +171,6 @@ function getIntegrationStatus() {
   const paystackSecret = Boolean(process.env.PAYSTACK_SECRET_KEY);
   const paystackPublic = Boolean(process.env.VITE_PAYSTACK_PUBLIC_KEY);
   const crediblyKey = Boolean(process.env.CREDIBLY_API_KEY);
-  const crediblyMerchant = Boolean(process.env.CREDIBLY_MERCHANT_ID);
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME || process.env.VITE_CLOUDINARY_CLOUD_NAME || '';
   const cloudKey = Boolean(process.env.CLOUDINARY_API_KEY);
   const cloudSecret = Boolean(process.env.CLOUDINARY_API_SECRET);
@@ -189,11 +188,10 @@ function getIntegrationStatus() {
       ],
     },
     credibly: {
-      configured: crediblyKey && crediblyMerchant,
+      configured: crediblyKey,
       baseUrl: process.env.CREDIBLY_BASE_URL || 'https://api.credibly.ng/v1',
       missingVars: [
         ...(!crediblyKey ? ['CREDIBLY_API_KEY'] : []),
-        ...(!crediblyMerchant ? ['CREDIBLY_MERCHANT_ID'] : []),
       ],
     },
     cloudinary: {
@@ -531,7 +529,6 @@ app.post('/api/paystack/verify', requireAuth, async (req: AuthedRequest, res: Re
 // Credibly BNPL Official Integration (Never simulates approvals!)
 app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Response) => {
   const apiKey = process.env.CREDIBLY_API_KEY;
-  const merchantId = process.env.CREDIBLY_MERCHANT_ID;
   const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credibly.ng/v1';
 
   const {
@@ -563,12 +560,12 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
     return;
   }
 
-  if (!apiKey || !merchantId) {
+  if (!apiKey) {
     res.status(503).json({
       configured: false,
       isLiveCredibly: false,
       status: 'awaiting_credentials',
-      requiredVars: ['CREDIBLY_API_KEY', 'CREDIBLY_MERCHANT_ID', 'CREDIBLY_BASE_URL'],
+      requiredVars: ['CREDIBLY_API_KEY'],
       providerMessage:
         'Credibly merchant API credentials are not yet configured. Application saved in awaiting_credentials state; financing eligibility and approval require live Credibly verification.',
     });
@@ -583,11 +580,9 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
-        'X-Merchant-Id': merchantId,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        merchant_id: merchantId,
         external_reference: applicationNumber,
         customer: {
           name: customerName,
@@ -648,7 +643,7 @@ app.get('/api/credibly/status/:reference', requireAuth, async (req: AuthedReques
   if (!apiKey || !merchantId) {
     res.status(503).json({
       configured: false,
-      error: 'CREDIBLY_API_KEY and CREDIBLY_MERCHANT_ID are required to poll live status.',
+      error: 'CREDIBLY_API_KEY is required to poll live status.',
     });
     return;
   }

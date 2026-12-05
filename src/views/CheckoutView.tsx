@@ -3,7 +3,6 @@ import { User } from 'firebase/auth';
 import {
   AlertCircle,
   ArrowLeft,
-  Building2,
   CheckCircle2,
   CreditCard,
   ShieldCheck,
@@ -40,7 +39,7 @@ interface CheckoutViewProps {
   profile: UserProfile | null;
   shippingZones: ShippingZone[];
   settings: StoreSettings;
-  initialMethod?: 'buy_now' | 'bank_transfer' | 'pay_small_small' | 'credibly_bnpl';
+  initialMethod?: 'buy_now' | 'pay_small_small' | 'credibly_bnpl';
   onBack: () => void;
   onRequireAuth: () => void;
   onOrderComplete: () => void;
@@ -63,7 +62,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   onViewAccount,
 }) => {
   const [paymentMethod, setPaymentMethod] = useState<
-    'buy_now' | 'bank_transfer' | 'pay_small_small' | 'credibly_bnpl'
+    'buy_now' | 'pay_small_small' | 'credibly_bnpl'
   >(initialMethod);
 
   const [fullName, setFullName] = useState(profile?.displayName || user?.displayName || '');
@@ -131,9 +130,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             : Math.min(appliedCoupon.discountValue, eligibleSum);
       }
     }
-    const threshold =
-      selectedZone?.freeShippingThresholdNgn || settings.freeDeliveryThresholdNgn || 0;
-    const baseShip = selectedZone?.feeNgn ?? 5000;
+    const threshold = 0; // Luxe delivery fees are fixed by destination and product type.
+    const isPhoneOrGadget = items.some((item) => { const p = products.find((product) => product.id === item.productId); return /phone|gadget|smartphone|tablet|laptop|computer|accessor/i.test(`${p?.category || ''} ${p?.subcategory || ''}`); });
+    const isDelta = stateName.trim().toLowerCase() === 'delta';
+    const baseShip = isPhoneOrGadget ? (isDelta ? 5000 : 8000) : Math.max(7000, selectedZone?.feeNgn || 7000);
     const shipFee = threshold > 0 && subtotal - discount >= threshold ? 0 : baseShip;
     setQuote({
       subtotalNgn: subtotal,
@@ -225,9 +225,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               active: appliedCoupon.active,
             }
           : null,
-        shippingFeeNgn: selectedZone?.feeNgn ?? 5000,
-        freeThresholdNgn:
-          selectedZone?.freeShippingThresholdNgn || settings.freeDeliveryThresholdNgn || 0,
+        shippingFeeNgn: (() => { const isPhoneOrGadget = items.some((item) => { const p = products.find((product) => product.id === item.productId); return /phone|gadget|smartphone|tablet|laptop|computer|accessor/i.test(`${p?.category || ''} ${p?.subcategory || ''}`); }); return isPhoneOrGadget ? (stateName.trim().toLowerCase() === 'delta' ? 5000 : 8000) : Math.max(7000, selectedZone?.feeNgn || 7000); })(),
+        freeThresholdNgn: 0,
       });
 
       if (paymentMethod === 'buy_now') {
@@ -291,43 +290,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           totalNgn: serverQuote.totalNgn,
           message: 'Payment verified automatically via Paystack. Your order is confirmed.',
         });
-      } else if (paymentMethod === 'bank_transfer') {
-        const ref = `BT_${Date.now()}_${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-        const created = await createBuyNowOrder({
-          userId: user.uid,
-          customerName: fullName.trim(),
-          customerEmail: email.trim(),
-          customerPhone: phone.trim(),
-          paymentMethod: 'bank_transfer',
-          items,
-          subtotalNgn: serverQuote.subtotalNgn,
-          discountNgn: serverQuote.discountNgn,
-          couponCode: appliedCoupon?.code || '',
-          shippingFeeNgn: serverQuote.shippingFeeNgn,
-          totalNgn: serverQuote.totalNgn,
-          shippingState: stateName,
-          shippingCity: city.trim(),
-          shippingAddress: address.trim(),
-          estimatedDelivery: selectedZone?.estimatedDays || '2–4 Business Days',
-          paymentReference: ref,
-        });
-
-        await dispatchAutomatedNotification({
-          toEmail: email.trim(),
-          toPhone: phone.trim(),
-          subject: `Bank Transfer Order Logged — ${created.orderNumber}`,
-          message: `Transfer ${formatNgn(serverQuote.totalNgn)} to ${settings.bankName} (${settings.bankAccountNumber}) with reference ${ref}.`,
-        });
-
-        onOrderComplete();
-        setCompletedResult({
-          type: 'order',
-          orderNumber: created.orderNumber,
-          receiptNumber: created.receiptNumber,
-          reference: ref,
-          totalNgn: serverQuote.totalNgn,
-          message: `Transfer ${formatNgn(serverQuote.totalNgn)} to ${settings.bankName} · ${settings.bankAccountNumber} (${settings.bankAccountName}). Admin will verify your transfer and confirm dispatch.`,
-        });
       } else if (paymentMethod === 'credibly_bnpl') {
         if (!/^\d{4}$/.test(bvnLast4.trim())) {
           throw new Error('Please enter the last 4 digits of your BVN for Credibly verification.');
@@ -346,12 +308,22 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           items,
         });
 
+        if (!crediblyRes.checkoutUrl) {
+          throw new Error(
+            crediblyRes.providerMessage ||
+              'Credibly did not return an application link. No BNPL application has been marked as submitted.'
+          );
+        }
+        const crediblyCheckoutUrl = new URL(crediblyRes.checkoutUrl);
+        if (crediblyCheckoutUrl.protocol !== 'https:') {
+          throw new Error('Credibly returned an invalid application link. Please contact support.');
+        }
         const safeStatus =
           crediblyRes.status === 'submitted' || crediblyRes.status === 'under_review'
             ? crediblyRes.status
             : 'awaiting_credentials';
 
-        const saved = await createBnplApplicationRecord({
+        await createBnplApplicationRecord({
           userId: user.uid,
           applicationNumber: appNum,
           crediblyReference: crediblyRes.crediblyReference || appNum,
@@ -378,14 +350,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         });
 
         onOrderComplete();
-        setCompletedResult({
-          type: 'bnpl',
-          orderNumber: saved.orderNumber,
-          reference: crediblyRes.crediblyReference || appNum,
-          totalNgn: serverQuote.totalNgn,
-          message: crediblyRes.providerMessage,
-          crediblyMissingVars: crediblyRes.requiredVars,
-        });
+        window.location.assign(crediblyCheckoutUrl.toString());
+        return;
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Checkout could not be completed.');
@@ -486,44 +452,24 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             <h2 className="font-display text-lg font-bold text-slate-950">
               1. Choose Your Payment Option
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setPaymentMethod('buy_now')}
-                className={`p-4 rounded-xl border text-left transition-colors ${
+                className={`min-w-0 p-2 sm:p-3 rounded-lg border text-left transition-colors ${
                   paymentMethod === 'buy_now'
                     ? 'border-blue-700 bg-blue-50/70'
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-950">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1 sm:gap-2 font-display text-[11px] sm:text-sm font-bold leading-tight text-slate-950">
                   <CreditCard className="w-4 h-4 text-blue-700" />
-                  <span>Buy &amp; Pay Now (Paystack)</span>
+                  <span>Paystack</span>
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-[9px] sm:text-xs leading-snug text-slate-600 mt-1">
                   Card, Bank, Transfer &amp; USSD with instant verification.
                 </p>
               </button>
-
-              {settings.bankTransferEnabled && (
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('bank_transfer')}
-                  className={`p-4 rounded-xl border text-left transition-colors ${
-                    paymentMethod === 'bank_transfer'
-                      ? 'border-blue-700 bg-blue-50/70'
-                      : 'border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-950">
-                    <Building2 className="w-4 h-4 text-blue-700" />
-                    <span>Direct Bank Transfer</span>
-                  </div>
-                  <p className="text-xs text-slate-600 mt-1">
-                    Pay to {settings.bankName} and await admin verification.
-                  </p>
-                </button>
-              )}
 
               {settings.paySmallSmallEnabled && (
                 <button
@@ -537,10 +483,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 >
                   <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-950">
                     <Wallet className="w-4 h-4 text-blue-700" />
-                    <span>Pay Small Small (Save to Buy)</span>
+                    <span>Pay Small Small</span>
                   </div>
                   <p className="text-xs text-slate-600 mt-1">
-                    Start saving per product from {formatNgn(settings.minInstallmentNgn || 5000)}.
+                    Start saving per product from ₦1,000 daily.
                   </p>
                 </button>
               )}
@@ -557,7 +503,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 >
                   <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-950">
                     <ShieldCheck className="w-4 h-4 text-blue-700" />
-                    <span>Buy Now Pay Later (Credibly)</span>
+                    <span>Credibly BNPL</span>
                   </div>
                   <p className="text-xs text-slate-600 mt-1">
                     Apply for credit financing verified by Credibly API.
@@ -565,17 +511,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </button>
               )}
             </div>
-
-            {paymentMethod === 'bank_transfer' && (
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
-                <p className="font-semibold text-slate-900">Official Bank Transfer Details:</p>
-                <p className="text-slate-700">Bank: {settings.bankName}</p>
-                <p className="font-mono font-bold text-slate-950">
-                  Account Number: {settings.bankAccountNumber}
-                </p>
-                <p className="text-slate-700">Account Name: {settings.bankAccountName}</p>
-              </div>
-            )}
 
             {paymentMethod === 'pay_small_small' && (
               <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-lg space-y-3">
@@ -615,10 +550,103 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               </div>
             )}
 
-            {paymentMethod === 'credibly_bnpl' && (
+
+          </div>
+
+          {/* Delivery Details */}
+          {paymentMethod !== 'pay_small_small' && (
+            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+              <h2 className="font-display text-lg font-bold text-slate-950">
+                2. Nationwide Nigerian Delivery Details
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+234 80..."
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nigerian State
+                  </label>
+                  <select
+                    value={stateName}
+                    onChange={(e) => setStateName(e.target.value)}
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  >
+                    {shippingZones.map((z) => (
+                      <option key={z.state} value={z.state}>
+                        {z.state} — {formatNgn(z.state.toLowerCase() === 'delta' ? 5000 : 8000)} ({z.estimatedDays})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    City / LGA
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Lekki, Garki, Port Harcourt"
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Street Address
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="House number, street, bus stop"
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {paymentMethod === 'credibly_bnpl' && (
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
                 <p className="text-xs font-semibold text-slate-900">
-                  Credibly Financing Application Details
+                  3. Credibly Financing Application Details
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
@@ -678,97 +706,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   </div>
                 </div>
               </div>
-            )}
-          </div>
-
-          {/* Delivery Details */}
-          {paymentMethod !== 'pay_small_small' && (
-            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-              <h2 className="font-display text-lg font-bold text-slate-950">
-                2. Nationwide Nigerian Delivery Details
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Email Address
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+234 80..."
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Nigerian State
-                  </label>
-                  <select
-                    value={stateName}
-                    onChange={(e) => setStateName(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
-                  >
-                    {shippingZones.map((z) => (
-                      <option key={z.state} value={z.state}>
-                        {z.state} — {formatNgn(z.feeNgn)} ({z.estimatedDays})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    City / LGA
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g. Lekki, Garki, Port Harcourt"
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Street Address
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="House number, street, bus stop"
-                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg"
-                  />
-                </div>
-              </div>
-            </div>
           )}
         </div>
 
@@ -873,9 +810,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     ? 'Sign In to Complete Order'
                     : paymentMethod === 'buy_now'
                       ? `Pay ${formatNgn(quote.totalNgn)} via Paystack`
-                      : paymentMethod === 'bank_transfer'
-                        ? `Confirm Bank Transfer Order (${formatNgn(quote.totalNgn)})`
-                        : `Submit Credibly BNPL Application (${formatNgn(quote.totalNgn)})`}
+                      : `Continue to Credibly (${formatNgn(quote.totalNgn)})`}
               </button>
             )}
           </div>

@@ -34,8 +34,8 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
 }) => {
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const minDeposit = Math.max(
-    5000,
-    product?.minInstallmentNgn || settings.minInstallmentNgn || 5000
+    1000,
+    Math.min(product?.minInstallmentNgn || settings.minInstallmentNgn || 1000, 1000)
   );
   const durations = useMemo(() => {
     const prodDur = product?.allowedDurationsWeeks;
@@ -45,8 +45,8 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
   }, [product, settings]);
 
   const [durationWeeks, setDurationWeeks] = useState<number>(durations[1] || durations[0] || 8);
-  const [frequency, setFrequency] = useState<'weekly' | 'biweekly' | 'monthly' | 'flexible'>('weekly');
-  const [initialDeposit, setInitialDeposit] = useState<number>(minDeposit);
+  const [frequency, setFrequency] = useState<'daily' | 'weekly' | 'biweekly' | 'monthly' | 'flexible'>('daily');
+  const [initialDeposit, setInitialDeposit] = useState<number>(1000);
   const [fullName, setFullName] = useState(profile?.displayName || user?.displayName || '');
   const [phone, setPhone] = useState(profile?.phone || '');
   const [stateName, setStateName] = useState(profile?.defaultState || 'Lagos');
@@ -65,18 +65,20 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
   const basePrice = variant ? variant.priceNgn : product.priceNgn;
   const totalProductPrice = discountedPrice(basePrice, product.discountPercent);
   const selectedZone = shippingZones.find((z) => z.state === stateName);
-  const shippingFee =
-    selectedZone && totalProductPrice >= (selectedZone.freeShippingThresholdNgn || Infinity)
-      ? 0
-      : selectedZone?.feeNgn || 5000;
+  const isPhoneOrGadget = /phone|gadget|smartphone|tablet|laptop|computer|accessor/i.test(`${product.category} ${product.subcategory}`);
+  const isDelta = stateName.trim().toLowerCase() === 'delta';
+  const shippingFee = isPhoneOrGadget ? (isDelta ? 5000 : 8000) : Math.max(7000, selectedZone?.feeNgn || 7000);
+  const planTotalNgn = totalProductPrice + shippingFee;
 
-  const remainingAfterDeposit = Math.max(0, totalProductPrice - initialDeposit);
+  const remainingAfterDeposit = Math.max(0, planTotalNgn - initialDeposit);
   const estimatedInstallmentCount =
-    frequency === 'weekly'
-      ? Math.max(1, durationWeeks)
-      : frequency === 'biweekly'
-        ? Math.max(1, Math.ceil(durationWeeks / 2))
-        : Math.max(1, Math.ceil(durationWeeks / 4));
+    frequency === 'daily'
+      ? Math.max(1, durationWeeks * 7)
+      : frequency === 'weekly'
+        ? Math.max(1, durationWeeks)
+        : frequency === 'biweekly'
+          ? Math.max(1, Math.ceil(durationWeeks / 2))
+          : Math.max(1, Math.ceil(durationWeeks / 4));
   const suggestedInstallment = Math.ceil(remainingAfterDeposit / estimatedInstallmentCount);
 
   const handleStartPlan = async (e: React.FormEvent) => {
@@ -90,11 +92,11 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
       return;
     }
     if (initialDeposit < minDeposit) {
-      setError(`Minimum initial installment is ${formatNgn(minDeposit)}.`);
+      setError(`Minimum payment is ${formatNgn(1000)}.`);
       return;
     }
-    if (initialDeposit > totalProductPrice) {
-      setError('Initial deposit cannot exceed total product price.');
+    if (initialDeposit > planTotalNgn) {
+      setError('Initial deposit cannot exceed the product price plus delivery.');
       return;
     }
     if (!agreedTerms) {
@@ -135,7 +137,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
         customerPhone: phone.trim(),
         product,
         variantName: variant?.name || '',
-        totalPriceNgn: totalProductPrice,
+        totalPriceNgn: planTotalNgn,
         initialDepositNgn: verified.amountNgn,
         minInstallmentNgn: minDeposit,
         durationWeeks,
@@ -153,7 +155,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
         toEmail: user.email || undefined,
         toPhone: phone.trim(),
         subject: `Pay Small Small Activated — ${created.planNumber}`,
-        message: `Your initial deposit of ${formatNgn(verified.amountNgn)} for ${product.name} is confirmed. Remaining balance: ${formatNgn(totalProductPrice - verified.amountNgn)}.`,
+        message: `Your initial deposit of ${formatNgn(verified.amountNgn)} for ${product.name} is confirmed. Remaining balance: ${formatNgn(Math.max(0, planTotalNgn - verified.amountNgn))}.`,
       });
 
       setSuccessInfo({ planNumber: created.planNumber, reference: verified.reference });
@@ -205,8 +207,8 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
               {product.name}
             </h2>
             <p className="text-sm text-slate-600 mb-5">
-              Lock in today’s price and pay flexibly from {formatNgn(minDeposit)} per deposit.
-              Product ships after 100% completion and release approval.
+              Start with as little as {formatNgn(1000)} and pay daily or whenever convenient. You can also pay more than your suggested instalment whenever you have extra funds.
+              Product is collected or delivered after full payment. Delivery is included in your savings target.
             </p>
 
             {error && (
@@ -246,9 +248,9 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-lg p-4">
                 <div>
-                  <div className="text-xs text-slate-500">Product Price</div>
+                  <div className="text-xs text-slate-500">Product + Delivery Total</div>
                   <div className="font-mono text-base font-bold text-slate-950 tabular-nums">
-                    {formatNgn(totalProductPrice)}
+                    {formatNgn(planTotalNgn)}
                   </div>
                 </div>
                 <div>
@@ -272,8 +274,8 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
                   </label>
                   <input
                     type="number"
-                    min={minDeposit}
-                    max={totalProductPrice}
+                    min={1000}
+                    max={planTotalNgn}
                     step={500}
                     required
                     value={initialDeposit}
@@ -304,10 +306,11 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
                   <select
                     value={frequency}
                     onChange={(e) =>
-                      setFrequency(e.target.value as 'weekly' | 'biweekly' | 'monthly' | 'flexible')
+                      setFrequency(e.target.value as 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'flexible')
                     }
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-blue-600"
                   >
+                    <option value="daily">Daily (from ₦1,000)</option>
                     <option value="weekly">Weekly</option>
                     <option value="biweekly">Bi-Weekly</option>
                     <option value="monthly">Monthly</option>

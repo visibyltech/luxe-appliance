@@ -32,11 +32,17 @@ export const SEED_CATEGORIES: Category[] = [
   { id: 'cat_freezers', name: 'Freezers', slug: 'freezers', subcategories: ['Chest Freezers', 'Standing Upright Freezers'], sortOrder: 3, active: true },
   { id: 'cat_washing_machines', name: 'Washing Machines', slug: 'washing-machines', subcategories: ['Front Load', 'Washer & Dryer Combo', 'Top Load'], sortOrder: 4, active: true },
   { id: 'cat_air_conditioners', name: 'Air Conditioners', slug: 'air-conditioners', subcategories: ['Split Inverter', 'GenMode Inverter AC', 'Standing Floor Units'], sortOrder: 5, active: true },
-  { id: 'cat_kitchen_appliances', name: 'Kitchen Appliances', slug: 'kitchen-appliances', subcategories: ['Microwaves', 'Blenders', 'Air Fryers & Ovens', 'Gas & Induction Cookers'], sortOrder: 6, active: true },
+  { id: 'cat_kitchen_appliances', name: 'Kitchen Appliances', slug: 'kitchen-appliances', subcategories: ['Microwaves', 'Blenders', 'Air Fryers', 'Electric Ovens', 'Gas & Induction Cookers', 'Electric Kettles', 'Toasters', 'Food Processors', 'Rice Cookers', 'Coffee Makers'], sortOrder: 6, active: true },
   { id: 'cat_generators', name: 'Generators', slug: 'generators', subcategories: ['Key-Start Petrol', 'Silent Inverter'], sortOrder: 7, active: true },
   { id: 'cat_solar_power', name: 'Solar Power Stations', slug: 'solar-power-stations', subcategories: ['LiFePO4 Power Stations', 'Solar Panel Bundles'], sortOrder: 8, active: true },
   { id: 'cat_smartphones', name: 'Smartphones', slug: 'smartphones', subcategories: ['Flagship 5G', 'AMOLED Mid-Range', '5G Performance'], sortOrder: 9, active: true },
-  { id: 'cat_laptops', name: 'Laptops', slug: 'laptops', subcategories: ['Business Laptops', 'Ultrabooks', 'Student & Everyday'], sortOrder: 10, active: true },
+  { id: 'cat_laptops', name: 'Laptops', slug: 'laptops', subcategories: ['Business Laptops', 'Ultrabooks', 'Student & Everyday', 'Gaming Laptops'], sortOrder: 10, active: true },
+  { id: 'cat_tablets', name: 'Tablets', slug: 'tablets', subcategories: ['iPad', 'Android Tablets', 'Kids Tablets'], sortOrder: 11, active: true },
+  { id: 'cat_wearables', name: 'Smartwatches & Wearables', slug: 'smartwatches-wearables', subcategories: ['Smartwatches', 'Fitness Bands', 'Wireless Earbuds'], sortOrder: 12, active: true },
+  { id: 'cat_audio', name: 'Audio & Speakers', slug: 'audio-speakers', subcategories: ['Bluetooth Speakers', 'Soundbars', 'Home Theatre', 'Headphones & Earphones'], sortOrder: 13, active: true },
+  { id: 'cat_accessories', name: 'Gadget Accessories', slug: 'gadget-accessories', subcategories: ['Chargers & Cables', 'Power Banks', 'Phone Cases', 'Screen Protectors', 'Laptop Accessories'], sortOrder: 14, active: true },
+  { id: 'cat_office_tech', name: 'Computer & Office Tech', slug: 'computer-office-tech', subcategories: ['Desktop Computers', 'Monitors', 'Printers & Scanners', 'Keyboards & Mice', 'Networking'], sortOrder: 15, active: true },
+  { id: 'cat_cookers_ovens', name: 'Cookers & Ovens', slug: 'cookers-ovens', subcategories: ['Gas Cookers', 'Electric Cookers', 'Induction Cooktops', 'Built-in Ovens'], sortOrder: 16, active: true },
 ];
 
 export const SEED_BRANDS: Brand[] = [
