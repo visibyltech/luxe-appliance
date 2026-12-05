@@ -142,7 +142,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       totalNgn: Math.max(0, subtotal - discount + shipFee),
     });
 
-    if (user && user.emailVerified && items.length > 0) {
+    if (user && items.length > 0) {
       calculateOrderQuote({
         items: items.map((i) => ({
           productId: i.productId,
@@ -195,10 +195,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     e.preventDefault();
     if (!user) {
       onRequireAuth();
-      return;
-    }
-    if (!user.emailVerified) {
-      setError('Please verify your email address before completing checkout.');
       return;
     }
     if (items.length === 0) {
