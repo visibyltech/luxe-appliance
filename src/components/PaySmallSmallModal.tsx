@@ -87,10 +87,6 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
       onRequireAuth();
       return;
     }
-    if (!user.emailVerified) {
-      setError('Please verify your email address before starting a Pay Small Small plan.');
-      return;
-    }
     if (initialDeposit < minDeposit) {
       setError(`Minimum payment is ${formatNgn(1000)}.`);
       return;
@@ -168,8 +164,8 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative my-8">
+    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-4 overflow-y-auto overscroll-contain">
+      <div className="bg-white border border-slate-200 rounded-xl max-w-2xl w-full p-4 sm:p-8 shadow-2xl relative my-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain">
         <button
           type="button"
           aria-label="Close Pay Small Small modal"
