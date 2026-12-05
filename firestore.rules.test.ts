@@ -113,7 +113,7 @@ export const DIRTY_DOZEN_CASES = [
     payload: { productId: 'prod_tv_1', userId: 'user_A', rating: 5, title: 'Great', comment: 'Nice TV' },
     expected: 'PERMISSION_DENIED',
   },
-  ,{
+  {
     id: 13,
     name: 'Client Forges Verified Paystack Ledger Entry',
     path: '/payments/FAKE_PAYSTACK_REF',
