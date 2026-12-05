@@ -665,6 +665,7 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
     });
     let customerId = findStringDeep(lookup.data, ['customerId', 'id']);
     let readyToApply = findBooleanDeep(lookup.data, ['readyToApply', 'canApply']);
+    let customerWasJustCreated = false;
 
     if (!customerId) {
       const parts = customerName.trim().split(/\s+/);
@@ -677,16 +678,19 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
       });
       customerId = findStringDeep(created.data, ['customerId', 'id']);
       readyToApply = findBooleanDeep(created.data, ['readyToApply', 'canApply']) ?? false;
+      customerWasJustCreated = true;
       if (!customerId) {
         throw new Error('Credibly created the customer invite but did not return a customer ID. Contact Credably support with the request ID.');
       }
     }
 
     if (readyToApply === false) {
-      await crediblyRequest(`/customers/${encodeURIComponent(customerId)}/resend-invite`, apiKey, origin, {
-        method: 'POST',
-        idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'customer-invite'),
-      });
+      if (!customerWasJustCreated) {
+        await crediblyRequest(`/customers/${encodeURIComponent(customerId)}/resend-invite`, apiKey, origin, {
+          method: 'POST',
+          idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'customer-invite'),
+        });
+      }
       res.json({
         configured: true,
         isLiveCredibly: true,
@@ -761,7 +765,10 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
       });
       return;
     }
-    const parsedCheckout = validateExternalHttpsUrl(checkoutUrl, ['api.credably.ng', 'checkout.credably.ng', 'pay.credably.ng']);
+    const parsedCheckout = validateExternalHttpsUrl(checkoutUrl);
+    if (parsedCheckout.hostname !== 'credably.ng' && !parsedCheckout.hostname.endsWith('.credably.ng')) {
+      throw new Error('Credably returned a checkout link outside its trusted domain. Please contact support.');
+    }
     res.json({
       configured: true,
       isLiveCredibly: true,
