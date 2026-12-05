@@ -133,7 +133,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     }
     const threshold =
       selectedZone?.freeShippingThresholdNgn || settings.freeDeliveryThresholdNgn || 0;
-    const baseShip = selectedZone?.feeNgn ?? 5000;
+    const isPhoneOrGadget = items.some((item) => { const p = products.find((product) => product.id === item.productId); return /phone|gadget|smartphone|tablet|laptop|computer|accessor/i.test(`${p?.category || ''} ${p?.subcategory || ''}`); });
+    const isDelta = stateName.trim().toLowerCase() === 'delta';
+    const baseShip = isPhoneOrGadget ? (isDelta ? 5000 : 8000) : Math.max(7000, selectedZone?.feeNgn || 7000);
     const shipFee = threshold > 0 && subtotal - discount >= threshold ? 0 : baseShip;
     setQuote({
       subtotalNgn: subtotal,
@@ -225,7 +227,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               active: appliedCoupon.active,
             }
           : null,
-        shippingFeeNgn: selectedZone?.feeNgn ?? 5000,
+        shippingFeeNgn: (() => { const isPhoneOrGadget = items.some((item) => { const p = products.find((product) => product.id === item.productId); return /phone|gadget|smartphone|tablet|laptop|computer|accessor/i.test(`${p?.category || ''} ${p?.subcategory || ''}`); }); return isPhoneOrGadget ? (stateName.trim().toLowerCase() === 'delta' ? 5000 : 8000) : Math.max(7000, selectedZone?.feeNgn || 7000); })(),
         freeThresholdNgn:
           selectedZone?.freeShippingThresholdNgn || settings.freeDeliveryThresholdNgn || 0,
       });
@@ -540,7 +542,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <span>Pay Small Small (Save to Buy)</span>
                   </div>
                   <p className="text-xs text-slate-600 mt-1">
-                    Start saving per product from {formatNgn(settings.minInstallmentNgn || 5000)}.
+                    Start saving per product from ₦1,000 daily.
                   </p>
                 </button>
               )}
@@ -736,7 +738,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   >
                     {shippingZones.map((z) => (
                       <option key={z.state} value={z.state}>
-                        {z.state} — {formatNgn(z.feeNgn)} ({z.estimatedDays})
+                        {z.state} — {formatNgn(z.state.toLowerCase() === 'delta' ? 5000 : 8000)} ({z.estimatedDays})
                       </option>
                     ))}
                   </select>
