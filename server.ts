@@ -638,23 +638,49 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
 
     // Credably merchant catalog IDs are distinct from Luxe's Firestore product IDs.
     const catalog = await crediblyRequest('/products?page=1&limit=100', apiKey, origin);
-    const products = findArrayDeep(catalog.data) || [];
+    let products = findArrayDeep(catalog.data) || [];
     const localSku = String(item.productId);
     const localName = String(item.name).trim().toLowerCase();
     const match = products.find((p) => {
-      const sku = String(p.sku || p.SKU || p.externalId || p.externalReference || '').trim();
+      const sku = String(p.sku || p.SKU || p.externalId || p.externalReference || findStringDeep(p, ['sku', 'SKU', 'externalId']) || '').trim();
       const name = String(p.name || p.title || p.productName || '').trim().toLowerCase();
       return (sku && sku === localSku) || (name && name === localName);
     });
-    const crediblyProductId = match ? findStringDeep(match, ['id', 'productId']) : undefined;
+    let crediblyProductId = match ? findStringDeep(match, ['id', 'productId']) : undefined;
+
+    // Automatically mirror a Luxe product into Credably when it is missing.
+    // A stable SKU lets later checkouts find and reuse the same merchant record.
     if (!crediblyProductId) {
-      res.status(409).json({
-        configured: true,
-        isLiveCredibly: false,
-        status: 'catalog_setup_required',
-        providerMessage: `“${item.name}” is not yet in the Credably merchant product catalogue. The Credably product must be created there before this item can be financed; no application was submitted.`,
+      const createdProduct = await crediblyRequest('/products', apiKey, origin, {
+        method: 'POST',
+        idempotencyKey: crediblyIdempotencyKey('luxe-catalog', localSku, 'product-create'),
+        body: {
+          name: String(item.name).trim(),
+          description: String(item.name).trim(),
+          brand: String((item as any).brand || 'Luxe Appliances').trim(),
+          category: String((item as any).category || 'Appliances').trim(),
+          variants: [{
+            name: String((item as any).variantName || 'Standard').trim(),
+            sku: localSku,
+            price: Number(item.unitPriceNgn),
+            stockQuantity: Math.max(1, Number(item.quantity || 1)),
+          }],
+        },
       });
-      return;
+      crediblyProductId = findStringDeep(createdProduct.data, ['productId', 'id']);
+      if (!crediblyProductId) {
+        const refreshed = await crediblyRequest('/products?page=1&limit=100', apiKey, origin);
+        products = findArrayDeep(refreshed.data) || [];
+        const createdMatch = products.find((p) => {
+          const sku = String(p.sku || p.SKU || p.externalId || p.externalReference || findStringDeep(p, ['sku', 'SKU', 'externalId']) || '').trim();
+          const name = String(p.name || p.title || p.productName || '').trim().toLowerCase();
+          return (sku && sku === localSku) || (name && name === localName);
+        });
+        crediblyProductId = createdMatch ? findStringDeep(createdMatch, ['id', 'productId']) : undefined;
+      }
+      if (!crediblyProductId) {
+        throw new Error('Credably did not return the new product ID. Please retry checkout; no financing application was submitted.');
+      }
     }
 
     // Find the Credably customer by phone before creating a new profile.
