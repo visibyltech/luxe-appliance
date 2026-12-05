@@ -78,7 +78,7 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
 
   // Pay Small Small top-up state
   const [topUpPlanId, setTopUpPlanId] = useState<string | null>(null);
-  const [topUpAmount, setTopUpAmount] = useState<number>(5000);
+  const [topUpAmount, setTopUpAmount] = useState<number>(1000);
   const [payingTopUp, setPayingTopUp] = useState(false);
   const [actionMsg, setActionMsg] = useState('');
 
@@ -125,9 +125,9 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
 
   const handleInstallmentTopUp = async (plan: SavingsPlan) => {
     setActionMsg('');
-    if (topUpAmount < plan.minInstallmentNgn && topUpAmount < plan.outstandingNgn) {
+    if (topUpAmount < 1000 && topUpAmount < plan.outstandingNgn) {
       setActionMsg(
-        `Minimum installment is ${formatNgn(plan.minInstallmentNgn)} (or exact remaining balance ${formatNgn(plan.outstandingNgn)}).`
+        `Minimum installment is ${formatNgn(1000)} (or exact remaining balance ${formatNgn(plan.outstandingNgn)}).`
       );
       return;
     }
@@ -454,7 +454,7 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
                           type="button"
                           onClick={() => {
                             setTopUpPlanId(plan.id);
-                            setTopUpAmount(Math.min(plan.minInstallmentNgn, plan.outstandingNgn));
+                            setTopUpAmount(Math.min(1000, plan.outstandingNgn));
                           }}
                           className="inline-flex items-center gap-2 px-4 py-2 bg-blue-700 text-white text-xs font-semibold rounded-lg hover:bg-blue-800"
                         >
@@ -469,7 +469,7 @@ export const CustomerAccountView: React.FC<CustomerAccountViewProps> = ({
                             </label>
                             <input
                               type="number"
-                              min={Math.min(plan.minInstallmentNgn, plan.outstandingNgn)}
+                              min={Math.min(1000, plan.outstandingNgn)}
                               max={plan.outstandingNgn}
                               step={500}
                               value={topUpAmount}
