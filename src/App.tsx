@@ -186,13 +186,11 @@ export default function App() {
         return;
       }
 
-      const emailVerified = nextUser.emailVerified;
       const isBootAdmin =
-        emailVerified &&
         nextUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
 
       let adminFlag = isBootAdmin;
-      if (!adminFlag && emailVerified) {
+      if (!adminFlag) {
         try {
           const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
           adminFlag = adminSnap.exists();
@@ -201,9 +199,7 @@ export default function App() {
         }
       }
       setIsAdmin(adminFlag);
-      if (emailVerified) {
-        await ensureUserProfile(nextUser).catch(() => {});
-      }
+      await ensureUserProfile(nextUser).catch(() => {});
       setAuthReady(true);
     });
     return () => unsub();
@@ -352,9 +348,9 @@ export default function App() {
     }
   }, [authReady, user, isAdmin, productsLoaded, products]);
 
-  // Authenticated Private Listeners (ONLY when authReady && verified user)
+  // Authenticated Private Listeners (available immediately after sign-in)
   useEffect(() => {
-    if (!authReady || !user || !user.emailVerified) {
+    if (!authReady || !user) {
       setOrders([]);
       setSavingsPlans([]);
       setBnplApplications([]);
