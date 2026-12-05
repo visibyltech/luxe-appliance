@@ -185,7 +185,7 @@ function getIntegrationStatus() {
     },
     credibly: {
       configured: crediblyKey,
-      baseUrl: process.env.CREDIBLY_BASE_URL || 'https://api.credibly.ng/v1',
+      baseUrl: process.env.CREDIBLY_BASE_URL || 'https://api.credably.ng/v1',
       missingVars: [
         ...(!crediblyKey ? ['CREDIBLY_API_KEY'] : []),
       ],
@@ -525,7 +525,7 @@ app.post('/api/paystack/verify', requireAuth, async (req: AuthedRequest, res: Re
 // Credibly BNPL Official Integration (Never simulates approvals!)
 app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Response) => {
   const apiKey = process.env.CREDIBLY_API_KEY;
-  const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credibly.ng/v1';
+  const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credably.ng/v1';
 
   const {
     applicationNumber,
@@ -625,7 +625,7 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
 app.get('/api/credibly/status/:reference', requireAuth, async (req: AuthedRequest, res: Response) => {
   const apiKey = process.env.CREDIBLY_API_KEY;
   const merchantId = process.env.CREDIBLY_MERCHANT_ID;
-  const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credibly.ng/v1';
+  const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credably.ng/v1';
 
   if (!apiKey || !merchantId) {
     res.status(503).json({
