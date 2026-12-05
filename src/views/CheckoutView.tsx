@@ -475,17 +475,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('pay_small_small')}
-                  className={`p-4 rounded-xl border text-left transition-colors ${
+                  className={`min-w-0 p-2 sm:p-3 rounded-lg border text-left transition-colors ${
                     paymentMethod === 'pay_small_small'
                       ? 'border-blue-700 bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-950">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1 sm:gap-2 font-display text-[11px] sm:text-sm font-bold leading-tight text-slate-950">
                     <Wallet className="w-4 h-4 text-blue-700" />
                     <span>Pay Small Small</span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1">
+                  <p className="text-[9px] sm:text-xs leading-snug text-slate-600 mt-1">
                     Start saving per product from ₦1,000 daily.
                   </p>
                 </button>
@@ -495,17 +495,17 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('credibly_bnpl')}
-                  className={`p-4 rounded-xl border text-left transition-colors ${
+                  className={`min-w-0 p-2 sm:p-3 rounded-lg border text-left transition-colors ${
                     paymentMethod === 'credibly_bnpl'
                       ? 'border-blue-700 bg-blue-50/70'
                       : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-950">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1 sm:gap-2 font-display text-[11px] sm:text-sm font-bold leading-tight text-slate-950">
                     <ShieldCheck className="w-4 h-4 text-blue-700" />
                     <span>Credibly BNPL</span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1">
+                  <p className="text-[9px] sm:text-xs leading-snug text-slate-600 mt-1">
                     Apply for credit financing verified by Credibly API.
                   </p>
                 </button>
