@@ -522,147 +522,290 @@ app.post('/api/paystack/verify', requireAuth, async (req: AuthedRequest, res: Re
   }
 });
 
-// Credibly BNPL Official Integration (Never simulates approvals!)
+// Credably Merchant API integration (official v1 customer + installment flow)
+function findStringDeep(value: unknown, keys: string[]): string | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const record = value as Record<string, unknown>;
+  for (const key of keys) {
+    const candidate = record[key];
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+  }
+  for (const candidate of Object.values(record)) {
+    const found = findStringDeep(candidate, keys);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function findBooleanDeep(value: unknown, keys: string[]): boolean | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const record = value as Record<string, unknown>;
+  for (const key of keys) {
+    if (typeof record[key] === 'boolean') return record[key] as boolean;
+  }
+  for (const candidate of Object.values(record)) {
+    const found = findBooleanDeep(candidate, keys);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+function findArrayDeep(value: unknown): Array<Record<string, unknown>> | undefined {
+  if (Array.isArray(value)) {
+    return value.filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object');
+  }
+  if (!value || typeof value !== 'object') return undefined;
+  const record = value as Record<string, unknown>;
+  for (const key of ['data', 'items', 'results', 'products', 'customers']) {
+    if (Array.isArray(record[key])) {
+      return (record[key] as unknown[]).filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object');
+    }
+  }
+  for (const candidate of Object.values(record)) {
+    const found = findArrayDeep(candidate);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function crediblyIdempotencyKey(uid: string, applicationNumber: string, action: string): string {
+  return crypto.createHash('sha256').update(`luxe:${uid}:${applicationNumber}:${action}`).digest('hex');
+}
+
+async function crediblyRequest(
+  pathName: string,
+  apiKey: string,
+  baseOrigin: string,
+  options: { method?: 'GET' | 'POST'; body?: Record<string, unknown>; idempotencyKey?: string } = {}
+): Promise<{ status: number; data: any }> {
+  const method = options.method || 'GET';
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${apiKey}`,
+    Accept: 'application/json',
+  };
+  if (method === 'POST') headers['Content-Type'] = 'application/json';
+  if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
+
+  const response = await fetch(new URL(`/v1${pathName}`, baseOrigin), {
+    method,
+    headers,
+    ...(method === 'POST' ? { body: JSON.stringify(options.body || {}) } : {}),
+  });
+  const raw = await response.text();
+  let data: any = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 300) }; }
+  if (!response.ok) {
+    const message = data?.message || data?.error || `Credibly request failed (${response.status})`;
+    const error = new Error(Array.isArray(message) ? message.join('; ') : String(message)) as Error & { status?: number; providerData?: unknown };
+    error.status = response.status;
+    error.providerData = data;
+    throw error;
+  }
+  return { status: response.status, data };
+}
+
 app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Response) => {
   const apiKey = process.env.CREDIBLY_API_KEY;
-  const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credably.ng/v1';
-
+  const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credably.ng';
   const {
-    applicationNumber,
-    customerName,
-    customerEmail,
-    customerPhone,
-    totalNgn,
-    items,
-    shippingAddress,
+    applicationNumber, customerName, customerEmail, customerPhone, items,
   } = req.body as {
     applicationNumber?: string;
     customerName?: string;
     customerEmail?: string;
     customerPhone?: string;
-    totalNgn?: number;
-    items?: unknown[];
-    shippingAddress?: { state?: string; city?: string; address?: string; deliveryFeeNgn?: number };
+    items?: Array<{ productId?: string; name?: string; quantity?: number; unitPriceNgn?: number }>;
   };
 
-  if (!customerName || !customerEmail || !customerPhone || !totalNgn || !shippingAddress?.state || !shippingAddress?.city || !shippingAddress?.address || typeof shippingAddress?.deliveryFeeNgn !== 'number') {
-    res.status(400).json({ error: 'Missing required BNPL applicant fields' });
+  if (!customerName || !customerEmail || !customerPhone || !Array.isArray(items) || items.length !== 1) {
+    res.status(400).json({ error: 'Credibly financing currently requires one eligible product per application and complete customer contact details.' });
     return;
   }
-
+  const item = items[0];
+  if (!item.productId || !item.name || Number(item.quantity || 1) !== 1) {
+    res.status(400).json({ error: 'Please apply for one unit of one product at a time through Credibly.' });
+    return;
+  }
   if (!apiKey) {
-    res.status(503).json({
-      configured: false,
-      isLiveCredibly: false,
-      status: 'awaiting_credentials',
-      requiredVars: ['CREDIBLY_API_KEY'],
-      providerMessage:
-        'Credibly merchant API credentials are not yet configured. Application saved in awaiting_credentials state; financing eligibility and approval require live Credibly verification.',
-    });
+    res.status(503).json({ configured: false, isLiveCredibly: false, status: 'awaiting_credentials', providerMessage: 'Credibly API key is not configured.' });
     return;
   }
 
+  const appRef = applicationNumber || `BNPL_${Date.now()}`;
   try {
-    const validatedBase = validateExternalHttpsUrl(baseUrl);
-    const endpoint = new URL('/v1/financing/applications', validatedBase.origin).toString();
+    const validatedBase = validateExternalHttpsUrl(baseUrl, ['api.credably.ng']);
+    const origin = validatedBase.origin;
 
-    const resp = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        external_reference: applicationNumber,
-        customer: {
-          name: customerName,
-          email: customerEmail,
-          phone: customerPhone,
-        },
-        loan_amount_ngn: totalNgn,
-        items,
-        delivery: { state: shippingAddress.state, city: shippingAddress.city, address: shippingAddress.address, fee_ngn: shippingAddress.deliveryFeeNgn },
-      }),
+    // Credably merchant catalog IDs are distinct from Luxe's Firestore product IDs.
+    const catalog = await crediblyRequest('/products?page=1&limit=100', apiKey, origin);
+    const products = findArrayDeep(catalog.data) || [];
+    const localSku = String(item.productId);
+    const localName = String(item.name).trim().toLowerCase();
+    const match = products.find((p) => {
+      const sku = String(p.sku || p.SKU || p.externalId || p.externalReference || '').trim();
+      const name = String(p.name || p.title || p.productName || '').trim().toLowerCase();
+      return (sku && sku === localSku) || (name && name === localName);
     });
-
-    const data = (await resp.json()) as {
-      reference?: string;
-      application_id?: string;
-      status?: string;
-      message?: string;
-      checkout_url?: string;
-    };
-
-    if (!resp.ok) {
-      res.status(resp.status).json({
+    const crediblyProductId = match ? findStringDeep(match, ['id', 'productId']) : undefined;
+    if (!crediblyProductId) {
+      res.status(409).json({
         configured: true,
-        isLiveCredibly: true,
-        status: 'declined',
-        providerMessage: data.message || 'Credibly financing request could not be processed.',
+        isLiveCredibly: false,
+        status: 'catalog_setup_required',
+        providerMessage: `“${item.name}” is not yet in the Credably merchant product catalogue. The Credably product must be created there before this item can be financed; no application was submitted.`,
       });
       return;
     }
 
+    // Find the Credably customer by phone before creating a new profile.
+    const lookup = await crediblyRequest('/customers/lookup', apiKey, origin, {
+      method: 'POST',
+      idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'customer-lookup'),
+      body: { phone: customerPhone },
+    });
+    let customerId = findStringDeep(lookup.data, ['customerId', 'id']);
+    let readyToApply = findBooleanDeep(lookup.data, ['readyToApply', 'canApply']);
+
+    if (!customerId) {
+      const parts = customerName.trim().split(/\s+/);
+      const firstName = parts.shift() || customerName.trim();
+      const lastName = parts.join(' ') || firstName;
+      const created = await crediblyRequest('/customers', apiKey, origin, {
+        method: 'POST',
+        idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'customer-create'),
+        body: { firstName, lastName, email: customerEmail, phone: customerPhone },
+      });
+      customerId = findStringDeep(created.data, ['customerId', 'id']);
+      readyToApply = findBooleanDeep(created.data, ['readyToApply', 'canApply']) ?? false;
+      if (!customerId) {
+        throw new Error('Credibly created the customer invite but did not return a customer ID. Contact Credably support with the request ID.');
+      }
+    }
+
+    if (readyToApply === false) {
+      await crediblyRequest(`/customers/${encodeURIComponent(customerId)}/resend-invite`, apiKey, origin, {
+        method: 'POST',
+        idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'customer-invite'),
+      });
+      res.json({
+        configured: true,
+        isLiveCredibly: true,
+        status: 'customer_invited',
+        crediblyReference: customerId,
+        providerMessage: 'Credably needs the customer to complete their profile from the secure invitation sent to their email before the credit application can proceed. No approval has been assumed.',
+      });
+      return;
+    }
+
+    // The merchant API performs the credit assessment; Luxe does not decide eligibility.
+    const started = await crediblyRequest('/installments', apiKey, origin, {
+      method: 'POST',
+      idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'installment-start'),
+      body: {
+        productId: crediblyProductId,
+        downPayment: 0,
+        tenureMonths: 6,
+        customerId,
+      },
+    });
+    const installmentId = findStringDeep(started.data, ['installmentId', 'id']);
+    const state = String(findStringDeep(started.data, ['state', 'status']) || '').toLowerCase();
+    if (!installmentId) throw new Error('Credibly did not return an installment ID; no checkout link was created.');
+
+    if (state === 'declined') {
+      const reason = findStringDeep(started.data, ['reason', 'declineReason', 'message']) || 'Credably declined this application.';
+      const minimum = findStringDeep(started.data, ['minimumDownPayment', 'declineMinimumDownPayment']);
+      res.status(422).json({
+        configured: true,
+        isLiveCredibly: true,
+        status: 'declined',
+        crediblyReference: installmentId,
+        providerMessage: minimum ? `${reason} Credably's minimum down payment is ₦${minimum}. No application was approved.` : reason,
+      });
+      return;
+    }
+
+    if (state === 'requires_device') {
+      const identifier = typeof req.body.deviceIdentifier === 'string' ? req.body.deviceIdentifier.trim() : '';
+      if (!identifier) {
+        res.status(409).json({
+          configured: true,
+          isLiveCredibly: true,
+          status: 'requires_device',
+          crediblyReference: installmentId,
+          providerMessage: 'Credably requires the device IMEI or serial number before this application can be confirmed.',
+        });
+        return;
+      }
+      await crediblyRequest(`/installments/${encodeURIComponent(installmentId)}/device`, apiKey, origin, {
+        method: 'POST',
+        idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'device-verify'),
+        body: { identifier },
+      });
+    }
+
+    const confirmed = await crediblyRequest(`/installments/${encodeURIComponent(installmentId)}/confirm`, apiKey, origin, {
+      method: 'POST',
+      idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'installment-confirm'),
+      body: { tenureMonths: 6, paymentInterval: 'WEEKLY' },
+    });
+    const checkoutUrl = findStringDeep(confirmed.data, ['checkoutUrl', 'checkoutURL', 'checkout_url', 'paymentUrl', 'url']);
+    if (!checkoutUrl) {
+      const finalState = findStringDeep(confirmed.data, ['state', 'status']) || state || 'pending';
+      res.json({
+        configured: true,
+        isLiveCredibly: true,
+        status: finalState,
+        crediblyReference: installmentId,
+        providerMessage: findStringDeep(confirmed.data, ['message']) || 'Credibly received the application but has not returned a customer checkout link yet.',
+      });
+      return;
+    }
+    const parsedCheckout = validateExternalHttpsUrl(checkoutUrl, ['api.credably.ng', 'checkout.credably.ng', 'pay.credably.ng']);
     res.json({
       configured: true,
       isLiveCredibly: true,
-      crediblyReference: data.reference || data.application_id || '',
-      status: data.status || 'submitted',
-      checkoutUrl: data.checkout_url || '',
-      providerMessage: data.message || 'Submitted to Credibly for live underwriting review.',
+      crediblyReference: installmentId,
+      status: 'submitted',
+      checkoutUrl: parsedCheckout.toString(),
+      providerMessage: 'Credibly has completed its assessment step and created a secure repayment checkout link.',
     });
   } catch (err) {
-    res.status(502).json({
-      configured: true,
-      isLiveCredibly: true,
-      status: 'under_review',
-      providerMessage:
-        err instanceof Error ? err.message : 'Unable to reach Credibly API endpoint.',
+    const status = Number((err as any)?.status) || 502;
+    res.status(status >= 400 && status < 600 ? status : 502).json({
+      configured: Boolean(apiKey),
+      isLiveCredibly: Boolean(apiKey),
+      status: 'error',
+      providerMessage: err instanceof Error ? err.message : 'Unable to complete the Credably application.',
     });
   }
 });
 
 app.get('/api/credibly/status/:reference', requireAuth, async (req: AuthedRequest, res: Response) => {
   const apiKey = process.env.CREDIBLY_API_KEY;
-  const merchantId = process.env.CREDIBLY_MERCHANT_ID;
-  const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credably.ng/v1';
-
-  if (!apiKey || !merchantId) {
-    res.status(503).json({
-      configured: false,
-      error: 'CREDIBLY_API_KEY is required to poll live status.',
-    });
+  const baseUrl = process.env.CREDIBLY_BASE_URL || 'https://api.credably.ng';
+  if (!apiKey) {
+    res.status(503).json({ configured: false, error: 'CREDIBLY_API_KEY is not configured.' });
     return;
   }
-
   const reference = req.params.reference;
   if (!reference || !/^[a-zA-Z0-9_-]{4,128}$/.test(reference)) {
-    res.status(400).json({ error: 'Invalid Credibly reference' });
+    res.status(400).json({ error: 'Invalid Credably installment ID.' });
     return;
   }
-
   try {
-    const validatedBase = validateExternalHttpsUrl(baseUrl);
-    const endpoint = new URL(
-      `/v1/financing/applications/${encodeURIComponent(reference)}`,
-      validatedBase.origin
-    ).toString();
-    const resp = await fetch(endpoint, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'X-Merchant-Id': merchantId,
-      },
-    });
-    const data = (await resp.json()) as { status?: string; message?: string };
-    res.status(resp.status).json({
+    const validatedBase = validateExternalHttpsUrl(baseUrl, ['api.credably.ng']);
+    const result = await crediblyRequest(`/installments/${encodeURIComponent(reference)}`, apiKey, validatedBase.origin);
+    res.json({
       configured: true,
       reference,
-      status: data.status || 'under_review',
-      providerMessage: data.message || 'Live status retrieved from Credibly.',
+      status: findStringDeep(result.data, ['state', 'status']) || 'pending',
+      providerMessage: findStringDeep(result.data, ['message']) || 'Live installment status retrieved from Credably.',
+      installment: result.data,
     });
   } catch (err) {
-    res.status(502).json({
-      error: err instanceof Error ? err.message : 'Failed to query Credibly status',
+    res.status(Number((err as any)?.status) || 502).json({
+      error: err instanceof Error ? err.message : 'Failed to query Credably installment status.',
     });
   }
 });
