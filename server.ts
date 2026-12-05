@@ -15,10 +15,8 @@ const firebaseConfig = fs.existsSync(firebaseConfigPath)
   ? JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf-8'))
   : { projectId: '' };
 
-const RECEIPT_SIGNING_SECRET =
-  process.env.RECEIPT_SIGNING_SECRET || crypto.randomBytes(32).toString('hex');
+const RECEIPT_SIGNING_SECRET = process.env.RECEIPT_SIGNING_SECRET || '';
 
-const ADMIN_EMAIL = 'usitakatelvin@gmail.com';
 
 interface VerifiedAuthUser {
   uid: string;
@@ -427,6 +425,10 @@ app.post('/api/paystack/initialize', requireAuth, async (req: AuthedRequest, res
 // Paystack Verify Transaction (Server-Authoritative)
 app.post('/api/paystack/verify', requireAuth, async (req: AuthedRequest, res: Response) => {
   const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!RECEIPT_SIGNING_SECRET) {
+    res.status(503).json({ verified: false, configured: false, error: 'RECEIPT_SIGNING_SECRET must be configured before payment verification is enabled.' });
+    return;
+  }
   if (!secretKey) {
     res.status(503).json({
       verified: false,
