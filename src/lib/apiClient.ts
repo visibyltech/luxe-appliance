@@ -1,6 +1,24 @@
 import { auth } from './firebase';
 import { IntegrationReadiness } from '../types';
 
+async function readApiResponse<T>(res: Response, fallback: string): Promise<T> {
+  const raw = await res.text();
+  let data: any;
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch {
+    const detail = raw.replace(/\\s+/g, ' ').slice(0, 240);
+    throw new Error(detail
+      ? `${fallback}: server returned a non-JSON response (${res.status}). ${detail}`
+      : `${fallback}: server returned an empty response (${res.status}).`);
+  }
+  if (!res.ok) {
+    const missing = Array.isArray(data?.missingVars) ? ` Missing: ${data.missingVars.join(', ')}` : '';
+    throw new Error(`${data?.error || fallback}${missing}`);
+  }
+  return data as T;
+}
+
 async function getIdTokenOrThrow(): Promise<string> {
   const user = auth.currentUser;
   if (!user) {
@@ -44,11 +62,7 @@ export async function calculateOrderQuote(payload: {
     },
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.error || 'Failed to calculate quote');
-  }
-  return data;
+  return readApiResponse(res, 'Failed to calculate quote');
 }
 
 export async function initializePaystackPayment(payload: {
@@ -73,12 +87,7 @@ export async function initializePaystackPayment(payload: {
     },
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok) {
-    const missing = Array.isArray(data.missingVars) ? ` Missing: ${data.missingVars.join(', ')}` : '';
-    throw new Error(`${data.error || 'Paystack initialization failed'}${missing}`);
-  }
-  return data;
+  return readApiResponse(res, 'Paystack initialization failed');
 }
 
 export async function verifyPaystackTransaction(payload: {
@@ -103,10 +112,16 @@ export async function verifyPaystackTransaction(payload: {
     },
     body: JSON.stringify(payload),
   });
-  const data = await res.json();
-  if (!res.ok || !data.verified) {
-    throw new Error(data.error || 'Paystack transaction verification failed');
-  }
+  const data = await readApiResponse<{
+    verified: boolean;
+    reference: string;
+    amountNgn: number;
+    channel: string;
+    gatewayResponse: string;
+    paidAt: string;
+    verificationProof: string;
+  }>(res, 'Paystack transaction verification failed');
+  if (!data.verified) throw new Error('Paystack transaction verification failed');
   return data;
 }
 
