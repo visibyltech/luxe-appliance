@@ -550,70 +550,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               </div>
             )}
 
-            {paymentMethod === 'credibly_bnpl' && (
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
-                <p className="text-xs font-semibold text-slate-900">
-                  Credibly Financing Application Details
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      BVN (Last 4 Digits Only)
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={4}
-                      required
-                      value={bvnLast4}
-                      onChange={(e) => setBvnLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      placeholder="1234"
-                      className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Monthly Income (₦)
-                    </label>
-                    <input
-                      type="number"
-                      min={50000}
-                      required
-                      value={monthlyIncome}
-                      onChange={(e) => setMonthlyIncome(e.target.value)}
-                      className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Employment Status
-                    </label>
-                    <select
-                      value={employmentStatus}
-                      onChange={(e) => setEmploymentStatus(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                    >
-                      <option>Salaried Employee</option>
-                      <option>Business Owner / Self-Employed</option>
-                      <option>Corporate / Civil Servant</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Repayment Tenure
-                    </label>
-                    <select
-                      value={tenureMonths}
-                      onChange={(e) => setTenureMonths(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                    >
-                      <option value={3}>3 Months</option>
-                      <option value={6}>6 Months</option>
-                      <option value={12}>12 Months</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            )}
+
           </div>
 
           {/* Delivery Details */}
@@ -704,6 +641,71 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </div>
               </div>
             </div>
+          )}
+
+          {paymentMethod === 'credibly_bnpl' && (
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
+                <p className="text-xs font-semibold text-slate-900">
+                  3. Credibly Financing Application Details
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      BVN (Last 4 Digits Only)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={4}
+                      required
+                      value={bvnLast4}
+                      onChange={(e) => setBvnLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="1234"
+                      className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Monthly Income (₦)
+                    </label>
+                    <input
+                      type="number"
+                      min={50000}
+                      required
+                      value={monthlyIncome}
+                      onChange={(e) => setMonthlyIncome(e.target.value)}
+                      className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Employment Status
+                    </label>
+                    <select
+                      value={employmentStatus}
+                      onChange={(e) => setEmploymentStatus(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                    >
+                      <option>Salaried Employee</option>
+                      <option>Business Owner / Self-Employed</option>
+                      <option>Corporate / Civil Servant</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Repayment Tenure
+                    </label>
+                    <select
+                      value={tenureMonths}
+                      onChange={(e) => setTenureMonths(Number(e.target.value))}
+                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
+                    >
+                      <option value={3}>3 Months</option>
+                      <option value={6}>6 Months</option>
+                      <option value={12}>12 Months</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
           )}
         </div>
 
