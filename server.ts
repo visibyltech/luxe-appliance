@@ -653,18 +653,15 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
     if (!crediblyProductId) {
       const createdProduct = await crediblyRequest('/products', apiKey, origin, {
         method: 'POST',
-        idempotencyKey: crediblyIdempotencyKey('luxe-catalog', localSku, 'product-create'),
+        idempotencyKey: crediblyIdempotencyKey('luxe-catalog', localSku, 'product-create-v2'),
         body: {
           name: String(item.name).trim(),
           description: String(item.name).trim(),
           brand: String((item as any).brand || 'Luxe Appliances').trim(),
           category: String((item as any).category || 'Appliances').trim(),
-          variants: [{
-            name: String((item as any).variantName || 'Standard').trim(),
-            sku: localSku,
-            price: Number(item.unitPriceNgn),
-            stockQuantity: Math.max(1, Number(item.quantity || 1)),
-          }],
+          sku: localSku,
+          price: Number(item.unitPriceNgn),
+          stockQuantity: Math.max(1, Number(item.quantity || 1)),
         },
       });
       crediblyProductId = findStringDeep(createdProduct.data, ['productId', 'id']);
