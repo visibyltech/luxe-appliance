@@ -77,11 +77,6 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [couponMessage, setCouponMessage] = useState('');
 
-  // Credibly BNPL fields
-  const [bvnLast4, setBvnLast4] = useState('');
-  const [monthlyIncome, setMonthlyIncome] = useState('350000');
-  const [employmentStatus, setEmploymentStatus] = useState('Salaried Employee');
-  const [tenureMonths, setTenureMonths] = useState(6);
 
   const [quote, setQuote] = useState<{
     subtotalNgn: number;
@@ -287,21 +282,15 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           message: 'Payment verified automatically via Paystack. Your order is confirmed.',
         });
       } else if (paymentMethod === 'credibly_bnpl') {
-        if (!/^\d{4}$/.test(bvnLast4.trim())) {
-          throw new Error('Please enter the last 4 digits of your BVN for Credibly verification.');
-        }
         const appNum = `BNPL_${Date.now().toString().slice(-7)}`;
         const crediblyRes = await submitCrediblyBnplApplication({
           applicationNumber: appNum,
           customerName: fullName.trim(),
           customerEmail: email.trim(),
           customerPhone: phone.trim(),
-          bvnLast4: bvnLast4.trim(),
-          monthlyIncomeNgn: Number(monthlyIncome || 0),
-          employmentStatus,
-          tenureMonths,
           totalNgn: serverQuote.totalNgn,
           items,
+          shippingAddress: { state: stateName, city: city.trim(), address: address.trim(), deliveryFeeNgn: serverQuote.shippingFeeNgn },
         });
 
         if (!crediblyRes.checkoutUrl) {
@@ -326,12 +315,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           customerName: fullName.trim(),
           customerEmail: email.trim(),
           customerPhone: phone.trim(),
-          bvnLast4: bvnLast4.trim(),
-          monthlyIncomeNgn: Number(monthlyIncome || 0),
-          employmentStatus,
           items,
           totalNgn: serverQuote.totalNgn,
-          tenureMonths,
           status: safeStatus,
           providerMessage: crediblyRes.providerMessage,
           isLiveCredibly: Boolean(crediblyRes.isLiveCredibly),
@@ -640,68 +625,18 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           )}
 
           {paymentMethod === 'credibly_bnpl' && (
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-3">
-                <p className="text-xs font-semibold text-slate-900">
-                  3. Credibly Financing Application Details
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      BVN (Last 4 Digits Only)
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={4}
-                      required
-                      value={bvnLast4}
-                      onChange={(e) => setBvnLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                      placeholder="1234"
-                      className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Monthly Income (₦)
-                    </label>
-                    <input
-                      type="number"
-                      min={50000}
-                      required
-                      value={monthlyIncome}
-                      onChange={(e) => setMonthlyIncome(e.target.value)}
-                      className="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Employment Status
-                    </label>
-                    <select
-                      value={employmentStatus}
-                      onChange={(e) => setEmploymentStatus(e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                    >
-                      <option>Salaried Employee</option>
-                      <option>Business Owner / Self-Employed</option>
-                      <option>Corporate / Civil Servant</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Repayment Tenure
-                    </label>
-                    <select
-                      value={tenureMonths}
-                      onChange={(e) => setTenureMonths(Number(e.target.value))}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg"
-                    >
-                      <option value={3}>3 Months</option>
-                      <option value={6}>6 Months</option>
-                      <option value={12}>12 Months</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
+            <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 space-y-2">
+              <h3 className="font-semibold text-slate-950">Credibly Financing</h3>
+              <p className="text-sm text-slate-700 leading-relaxed">
+                Enter your contact and delivery details above. When you continue, you’ll be
+                redirected to Credibly’s secure application page. Credibly will request any
+                information needed to assess your financing application and present the
+                available repayment options.
+              </p>
+              <p className="text-xs text-slate-600">
+                Luxe Appliances only uses your details here to prepare your order and delivery.
+              </p>
+            </div>
           )}
         </div>
 
