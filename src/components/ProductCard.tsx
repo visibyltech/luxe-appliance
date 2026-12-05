@@ -1,5 +1,4 @@
 import React from 'react';
-import { Heart, ShoppingCart } from 'lucide-react';
 import { Product } from '../types';
 import { discountedPrice, formatNgn } from '../lib/format';
 import { SafeImage } from './SafeImage';
@@ -16,16 +15,10 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
-  isWishlisted,
   onSelect,
-  onQuickAdd,
-  onBuyNow,
-  onToggleWishlist,
-  onStartSavings,
 }) => {
   const finalPrice = discountedPrice(product.priceNgn, product.discountPercent);
   const hasDiscount = product.discountPercent > 0;
-  const inStock = product.stock > 0;
 
   return (
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white transition-shadow duration-200 hover:border-blue-300 hover:shadow-sm">
