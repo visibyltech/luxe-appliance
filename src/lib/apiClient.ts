@@ -206,37 +206,35 @@ export async function refreshCrediblyApplicationStatus(reference: string): Promi
 }
 
 export async function uploadImageToCloudinary(file: File): Promise<string> {
+  // The preset is intentionally unsigned: it is a public upload identifier, not a secret.
+  // Keep the preset restricted to image uploads in Cloudinary's Upload settings.
+  const cloudName = 'ihtjip68';
+  const uploadPreset = 'Luxe appliances';
+
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Please select an image file.');
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error('Each product image must be 10 MB or smaller.');
+  }
+
   const token = await getIdTokenOrThrow();
-  const signRes = await fetch('/api/cloudinary/sign', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({}),
-  });
-  const signData = await signRes.json();
-  if (!signRes.ok || !signData.configured) {
-    const missing = Array.isArray(signData.missingVars)
-      ? ` Configure: ${signData.missingVars.join(', ')}`
-      : '';
-    throw new Error(`${signData.error || 'Cloudinary not configured.'}${missing}`);
+  if (!token) {
+    throw new Error('Please sign in to upload product images.');
   }
 
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('api_key', signData.apiKey);
-  formData.append('timestamp', String(signData.timestamp));
-  formData.append('signature', signData.signature);
-  formData.append('folder', signData.folder);
+  formData.append('upload_preset', uploadPreset);
+  formData.append('folder', 'luxe-appliances/products');
 
   const uploadRes = await fetch(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(signData.cloudName)}/image/upload`,
+    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
     { method: 'POST', body: formData }
   );
   const uploadData = await uploadRes.json();
   if (!uploadRes.ok || !uploadData.secure_url) {
-    throw new Error(uploadData.error?.message || 'Cloudinary image upload failed');
+    throw new Error(uploadData.error?.message || 'Cloudinary image upload failed. Check that the unsigned preset is enabled.');
   }
   return uploadData.secure_url as string;
 }
