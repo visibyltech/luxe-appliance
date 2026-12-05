@@ -220,135 +220,107 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="bg-white overflow-x-hidden">
-      {/* Full-Width Background Image Slideshow Hero */}
-      <section className="relative w-full bg-slate-950 text-white overflow-hidden">
-        <div className="absolute inset-0">
+      {/* Compact hero with payment options integrated */}
+      <section className="relative isolate w-full overflow-hidden bg-slate-950 text-white">
+        <div className="absolute inset-0 -z-10">
           {HERO_SLIDES.map((slide, idx) => (
             <img
               key={slide.src}
               src={slide.src}
               alt={slide.alt}
               aria-hidden={idx !== slideIdx}
-              className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ${
-                idx === slideIdx ? 'opacity-100' : 'opacity-0 pointer-events-none'
+              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-1000 ${
+                idx === slideIdx ? 'opacity-100' : 'pointer-events-none opacity-0'
               }`}
             />
           ))}
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/78 to-slate-950/55" />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/40" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-950/45 to-slate-950/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-slate-950/15" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-10 lg:py-14">
-          <div className="max-w-2xl space-y-3 sm:space-y-4">
-            <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-blue-300">
-              Official Electronics &amp; Appliances · {HERO_SLIDES[slideIdx].caption}
+        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
+          <div className="max-w-xl">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-blue-200 sm:text-xs">
+              Electronics &amp; Home Appliances
             </p>
-            <h1
-              className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-white leading-[1.1]"
-              style={{ textWrap: 'balance' }}
-            >
+            <h1 className="font-display text-[27px] font-bold leading-tight tracking-tight text-white sm:text-4xl">
               Shop Smart. Live Better.
             </h1>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl">
-              Authentic televisions, inverter refrigerators, freezers, washing machines, air
-              conditioners, kitchen appliances, smartphones, laptops, and solar power stations
-              across Nigeria.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => onShopAll()}
-                className="inline-flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shadow-md"
+                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg transition-colors hover:bg-blue-500 sm:px-5 sm:text-sm"
               >
-                <span>Shop All Products</span>
-                <ArrowRight className="w-4 h-4" />
+                Shop All Products <ArrowRight className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => onShopAll({ tab: 'specialOffer' })}
-                className="inline-flex items-center px-4 sm:px-5 py-2.5 sm:py-3 border border-white/30 hover:border-white/60 bg-slate-950/60 backdrop-blur-xs text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap"
+                className="rounded-lg border border-white/45 bg-slate-950/35 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/15 sm:text-sm"
               >
-                View Special Offers
+                Special Offers
               </button>
-            </div>
-
-            <div className="flex items-center gap-2.5 pt-1 sm:pt-2">
-              <button
-                type="button"
-                aria-label="Previous slide"
-                onClick={() =>
-                  setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-                }
-                className="p-1.5 rounded-lg bg-slate-900/70 border border-white/20 text-slate-200 hover:bg-slate-800 transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div className="flex items-center gap-1.5" role="tablist" aria-label="Hero slides">
-                {HERO_SLIDES.map((s, idx) => (
-                  <button
-                    key={s.src}
-                    type="button"
-                    aria-label={`Show slide ${idx + 1}: ${s.caption}`}
-                    onClick={() => setSlideIdx(idx)}
-                    className={`h-1.5 rounded-full transition-all ${
-                      idx === slideIdx ? 'w-6 bg-blue-400' : 'w-2 bg-white/40 hover:bg-white/70'
-                    }`}
-                  />
-                ))}
+              <div className="flex items-center gap-2 pl-1">
+                <button
+                  type="button"
+                  aria-label="Previous slide"
+                  onClick={() => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+                  className="rounded-md border border-white/35 bg-slate-950/35 p-1.5 text-white backdrop-blur-sm"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="flex items-center gap-1" role="tablist" aria-label="Hero slides">
+                  {HERO_SLIDES.map((slide, idx) => (
+                    <button
+                      key={slide.src}
+                      type="button"
+                      aria-label={`Show slide ${idx + 1}: ${slide.caption}`}
+                      onClick={() => setSlideIdx(idx)}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === slideIdx ? 'w-5 bg-blue-300' : 'w-1.5 bg-white/60'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  aria-label="Next slide"
+                  onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
+                  className="rounded-md border border-white/35 bg-slate-950/35 p-1.5 text-white backdrop-blur-sm"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label="Next slide"
-                onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
-                className="p-1.5 rounded-lg bg-slate-900/70 border border-white/20 text-slate-200 hover:bg-slate-800 transition-colors"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Three Payment Options & Nationwide Delivery Strip */}
-      <section className="border-b border-slate-200 bg-slate-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-4 grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
-          <div className="flex flex-col items-center text-center gap-1.5 min-w-0 rounded-lg bg-slate-800/60 px-1.5 py-2 sm:p-3 sm:flex-row sm:items-start sm:text-left sm:gap-2">
-            <CreditCard className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <h2 className="font-display text-xs sm:text-sm font-semibold text-white leading-tight">Buy &amp; Pay Now</h2>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
-                Instant Paystack checkout &amp; verified bank transfers with receipts.
-              </p>
+          <div className="mt-5 grid grid-cols-3 gap-2 sm:mt-7 sm:max-w-2xl sm:gap-3">
+            <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/55 px-2 py-2 backdrop-blur-md sm:gap-2 sm:px-3">
+              <CreditCard className="h-4 w-4 shrink-0 text-blue-300 sm:h-5 sm:w-5" />
+              <div className="min-w-0">
+                <h2 className="truncate text-[10px] font-bold leading-tight text-white sm:text-xs">Pay Now</h2>
+                <p className="truncate text-[9px] text-slate-200 sm:text-[10px]">Paystack &amp; transfer</p>
+              </div>
+            </div>
+            <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/55 px-2 py-2 backdrop-blur-md sm:gap-2 sm:px-3">
+              <Wallet className="h-4 w-4 shrink-0 text-blue-300 sm:h-5 sm:w-5" />
+              <div className="min-w-0">
+                <h2 className="truncate text-[10px] font-bold leading-tight text-white sm:text-xs">Pay Small Small</h2>
+                <p className="truncate text-[9px] text-slate-200 sm:text-[10px]">From ₦1,000</p>
+              </div>
+            </div>
+            <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/55 px-2 py-2 backdrop-blur-md sm:gap-2 sm:px-3">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-blue-300 sm:h-5 sm:w-5" />
+              <div className="min-w-0">
+                <h2 className="truncate text-[10px] font-bold leading-tight text-white sm:text-xs">Credibly BNPL</h2>
+                <p className="truncate text-[9px] text-slate-200 sm:text-[10px]">Buy now, pay later</p>
+              </div>
             </div>
           </div>
-          <div className="flex flex-col items-center text-center gap-1.5 min-w-0 rounded-lg bg-slate-800/60 px-1.5 py-2 sm:p-3 sm:flex-row sm:items-start sm:text-left sm:gap-2">
-            <Wallet className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <h2 className="font-display text-xs sm:text-sm font-semibold text-white leading-tight">Pay Small Small</h2>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
-                Start saving from ₦5,000 minimum deposit across flexible plans.
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-col items-center text-center gap-1.5 min-w-0 rounded-lg bg-slate-800/60 px-1.5 py-2 sm:p-3 sm:flex-row sm:items-start sm:text-left sm:gap-2">
-            <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <h2 className="font-display text-xs sm:text-sm font-semibold text-white leading-tight">Credibly BNPL</h2>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
-                Buy Now Pay Later financing with official Credibly underwriting.
-              </p>
-            </div>
-          </div>
-          <div className="col-span-3 lg:col-span-1 flex flex-row items-center justify-center text-left gap-2 min-w-0 rounded-lg bg-slate-800/60 px-3 py-2 sm:p-3">
-            <Truck className="w-4 h-4 sm:w-5 sm:h-5 text-blue-400 shrink-0 mt-0.5" />
-            <div className="min-w-0">
-              <h2 className="font-display text-xs sm:text-sm font-semibold text-white leading-tight">36 States + FCT</h2>
-              <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5 leading-snug">
-                1–2 day Lagos dispatch and insured nationwide delivery.
-              </p>
-            </div>
-          </div>
+          <p className="mt-2 text-center text-[9px] text-white/75 sm:text-left sm:text-[10px]">
+            Nationwide delivery across all 36 states and the FCT
+          </p>
         </div>
       </section>
 
