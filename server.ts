@@ -132,10 +132,6 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
     }
     const token = authHeader.slice(7).trim();
     const user = await verifyFirebaseIdToken(token);
-    if (!user.emailVerified) {
-      res.status(403).json({ error: 'Please verify your email address to continue.' });
-      return;
-    }
     req.auth = user;
     next();
   } catch (err) {
