@@ -131,8 +131,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             : Math.min(appliedCoupon.discountValue, eligibleSum);
       }
     }
-    const threshold =
-      selectedZone?.freeShippingThresholdNgn || settings.freeDeliveryThresholdNgn || 0;
+    const threshold = 0; // Luxe delivery fees are fixed by destination and product type.
     const isPhoneOrGadget = items.some((item) => { const p = products.find((product) => product.id === item.productId); return /phone|gadget|smartphone|tablet|laptop|computer|accessor/i.test(`${p?.category || ''} ${p?.subcategory || ''}`); });
     const isDelta = stateName.trim().toLowerCase() === 'delta';
     const baseShip = isPhoneOrGadget ? (isDelta ? 5000 : 8000) : Math.max(7000, selectedZone?.feeNgn || 7000);
@@ -228,8 +227,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             }
           : null,
         shippingFeeNgn: (() => { const isPhoneOrGadget = items.some((item) => { const p = products.find((product) => product.id === item.productId); return /phone|gadget|smartphone|tablet|laptop|computer|accessor/i.test(`${p?.category || ''} ${p?.subcategory || ''}`); }); return isPhoneOrGadget ? (stateName.trim().toLowerCase() === 'delta' ? 5000 : 8000) : Math.max(7000, selectedZone?.feeNgn || 7000); })(),
-        freeThresholdNgn:
-          selectedZone?.freeShippingThresholdNgn || settings.freeDeliveryThresholdNgn || 0,
+        freeThresholdNgn: 0,
       });
 
       if (paymentMethod === 'buy_now') {
