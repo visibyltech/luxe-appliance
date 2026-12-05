@@ -323,7 +323,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             ? crediblyRes.status
             : 'awaiting_credentials';
 
-        const saved = await createBnplApplicationRecord({
+        await createBnplApplicationRecord({
           userId: user.uid,
           applicationNumber: appNum,
           crediblyReference: crediblyRes.crediblyReference || appNum,
