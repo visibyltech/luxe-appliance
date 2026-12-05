@@ -241,8 +241,18 @@ export default function App() {
           const list = snap.docs
             .map((d) => d.data() as Category)
             .filter((c) => !OBSOLETE_CATEGORY_NAMES.has(c.name));
-          list.sort((a, b) => a.sortOrder - b.sortOrder);
-          setCategories(list.length > 0 ? list : SEED_CATEGORIES);
+          const merged = [
+            ...list,
+            ...SEED_CATEGORIES.filter(
+              (seedCategory) =>
+                !list.some(
+                  (existing) =>
+                    existing.name.trim().toLowerCase() === seedCategory.name.trim().toLowerCase()
+                )
+            ),
+          ];
+          merged.sort((a, b) => a.sortOrder - b.sortOrder);
+          setCategories(merged);
         }
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'categories')
