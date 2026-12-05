@@ -68,6 +68,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [fullName, setFullName] = useState(profile?.displayName || user?.displayName || '');
   const [email, setEmail] = useState(profile?.email || user?.email || '');
   const [phone, setPhone] = useState(profile?.phone || '');
+  const [deviceIdentifier, setDeviceIdentifier] = useState('');
   const [stateName, setStateName] = useState(profile?.defaultState || 'Lagos');
   const [city, setCity] = useState(profile?.defaultCity || '');
   const [address, setAddress] = useState(profile?.defaultAddress || '');
@@ -101,6 +102,11 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     message: string;
     crediblyMissingVars?: string[];
   } | null>(null);
+
+  const requiresDeviceIdentifier = items.some((item) => {
+    const product = products.find((entry) => entry.id === item.productId);
+    return /phone|smartphone|mobile/i.test(`${product?.name || ''} ${product?.category || ''} ${product?.subcategory || ''}`);
+  });
 
   const selectedZone = useMemo(
     () => shippingZones.find((z) => z.state === stateName) || shippingZones[0],
@@ -291,6 +297,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           totalNgn: serverQuote.totalNgn,
           items,
           shippingAddress: { state: stateName, city: city.trim(), address: address.trim(), deliveryFeeNgn: serverQuote.shippingFeeNgn },
+          deviceIdentifier: deviceIdentifier.trim() || undefined,
         });
 
         if (!crediblyRes.checkoutUrl) {
@@ -633,6 +640,23 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 information needed to assess your financing application and present the
                 available repayment options.
               </p>
+              {requiresDeviceIdentifier && (
+                <div className="pt-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Phone IMEI or serial number (if requested by Credibly)
+                  </label>
+                  <input
+                    type="text"
+                    value={deviceIdentifier}
+                    onChange={(e) => setDeviceIdentifier(e.target.value)}
+                    placeholder="Enter the phone IMEI or serial number"
+                    className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">
+                    Credibly may require this verification for phone purchases.
+                  </p>
+                </div>
+              )}
               <p className="text-xs text-slate-600">
                 Luxe Appliances only uses your details here to prepare your order and delivery.
               </p>
