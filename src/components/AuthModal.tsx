@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   createUserWithEmailAndPassword,
-  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   updateProfile,
@@ -35,22 +34,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ open, onClose }) => {
     try {
       if (mode === 'login') {
         const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-        if (!cred.user.emailVerified) {
-          setNotice(
-            'Your email address is not yet verified. Check your inbox for the verification link, Please use the verification link sent to your email.'
-          );
-        } else {
-          onClose();
-        }
+        onClose();
       } else if (mode === 'register') {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name.trim()) {
           await updateProfile(cred.user, { displayName: name.trim() });
         }
-        await sendEmailVerification(cred.user);
-        setNotice(
-          'Account created! A verification email has been sent. Please verify your email before placing orders.'
-        );
+        setNotice('Account created successfully. You can now sign in and shop.');
       } else {
         await sendPasswordResetEmail(auth, email.trim());
         setNotice('Password reset instructions sent to your email address.');
