@@ -104,7 +104,7 @@ export default function App() {
   });
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutInitMethod, setCheckoutInitMethod] = useState<
-    'buy_now' | 'bank_transfer' | 'pay_small_small' | 'credibly_bnpl'
+    'buy_now' | 'pay_small_small' | 'credibly_bnpl'
   >('buy_now');
   const [savingsModalProduct, setSavingsModalProduct] = useState<Product | null>(null);
   const [seeding, setSeeding] = useState(false);
