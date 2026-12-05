@@ -144,7 +144,7 @@ const CategoryProductRail: React.FC<{
         {products.map((product) => (
           <div
             key={product.id}
-            className="w-[68vw] max-w-[230px] min-w-[155px] sm:w-[230px] sm:min-w-[230px] shrink-0 snap-start"
+            className="w-[42vw] max-w-[170px] min-w-[132px] sm:w-[180px] sm:min-w-[180px] shrink-0 snap-start"
           >
             <ProductCard
               product={product}
@@ -434,7 +434,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         <div className="flex gap-3 sm:gap-4 overflow-x-auto overflow-y-hidden snap-x snap-mandatory scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Featured products">
           {tabProducts.map((product) => (
-            <div key={product.id} className="w-[72vw] max-w-[230px] min-w-[165px] sm:w-[245px] sm:min-w-[245px] shrink-0 snap-start">
+            <div key={product.id} className="w-[44vw] max-w-[175px] min-w-[136px] sm:w-[185px] sm:min-w-[185px] shrink-0 snap-start">
             <ProductCard
               key={product.id}
               product={product}
