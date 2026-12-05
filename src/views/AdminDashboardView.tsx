@@ -327,13 +327,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       {/* 1. OVERVIEW & ANALYTICS */}
       {section === 'overview' && (
         <div className="space-y-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 bg-white border border-slate-200 rounded-xl">
-              <div className="text-xs font-medium text-slate-500">Total Collected Revenue</div>
-              <div className="font-mono text-2xl font-bold text-slate-950 mt-1 tabular-nums">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="min-w-0 p-3 sm:p-5 bg-white border border-slate-200 rounded-xl">
+              <div className="text-[10px] sm:text-xs font-medium leading-tight text-slate-500">Total Collected Revenue</div>
+              <div className="font-mono text-lg sm:text-2xl font-bold text-slate-950 mt-1 tabular-nums break-words">
                 {formatNgn(metrics.totalRevenue)}
               </div>
-              <div className="text-xs text-slate-500 mt-1">
+              <div className="text-[10px] sm:text-xs leading-snug text-slate-500 mt-1">
                 Orders + Verified Pay Small Small
               </div>
             </div>
@@ -342,13 +342,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               <div className="font-mono text-2xl font-bold text-slate-950 mt-1 tabular-nums">
                 {orders.length}
               </div>
-              <div className="text-xs text-blue-700 mt-1">
+              <div className="text-[10px] sm:text-xs leading-snug text-blue-700 mt-1">
                 {orders.filter((o) => o.orderStatus !== 'Delivered' && o.orderStatus !== 'Cancelled').length} in fulfillment
               </div>
             </div>
             <div className="p-5 bg-white border border-slate-200 rounded-xl">
               <div className="text-xs font-medium text-slate-500">Pay Small Small Pool</div>
-              <div className="font-mono text-2xl font-bold text-blue-700 mt-1 tabular-nums">
+              <div className="font-mono text-lg sm:text-2xl font-bold text-blue-700 mt-1 tabular-nums break-words">
                 {formatNgn(metrics.savingsCollected)}
               </div>
               <div className="text-xs text-slate-500 mt-1">
