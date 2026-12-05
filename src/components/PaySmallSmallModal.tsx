@@ -70,7 +70,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
   const shippingFee = isPhoneOrGadget ? (isDelta ? 5000 : 8000) : Math.max(7000, selectedZone?.feeNgn || 7000);
   const planTotalNgn = totalProductPrice + shippingFee;
 
-  const remainingAfterDeposit = Math.max(0, totalProductPrice - initialDeposit);
+  const remainingAfterDeposit = Math.max(0, planTotalNgn - initialDeposit);
   const estimatedInstallmentCount =
     frequency === 'daily'
       ? Math.max(1, durationWeeks * 7)
@@ -96,7 +96,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
       return;
     }
     if (initialDeposit > planTotalNgn) {
-      setError('Initial deposit cannot exceed total product price.');
+      setError('Initial deposit cannot exceed the product price plus delivery.');
       return;
     }
     if (!agreedTerms) {
@@ -155,7 +155,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
         toEmail: user.email || undefined,
         toPhone: phone.trim(),
         subject: `Pay Small Small Activated — ${created.planNumber}`,
-        message: `Your initial deposit of ${formatNgn(verified.amountNgn)} for ${product.name} is confirmed. Remaining balance: ${formatNgn(totalProductPrice - verified.amountNgn)}.`,
+        message: `Your initial deposit of ${formatNgn(verified.amountNgn)} for ${product.name} is confirmed. Remaining balance: ${formatNgn(Math.max(0, planTotalNgn - verified.amountNgn))}.`,
       });
 
       setSuccessInfo({ planNumber: created.planNumber, reference: verified.reference });
@@ -207,7 +207,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
               {product.name}
             </h2>
             <p className="text-sm text-slate-600 mb-5">
-              Start with as little as {formatNgn(1000)} and pay daily or whenever convenient.
+              Start with as little as {formatNgn(1000)} and pay daily or whenever convenient. You can also pay more than your suggested instalment whenever you have extra funds.
               Product is collected or delivered after full payment. Delivery is included in your savings target.
             </p>
 
@@ -248,7 +248,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-lg p-4">
                 <div>
-                  <div className="text-xs text-slate-500">Product Price</div>
+                  <div className="text-xs text-slate-500">Product + Delivery Total</div>
                   <div className="font-mono text-base font-bold text-slate-950 tabular-nums">
                     {formatNgn(planTotalNgn)}
                   </div>
@@ -275,7 +275,7 @@ export const PaySmallSmallModal: React.FC<PaySmallSmallModalProps> = ({
                   <input
                     type="number"
                     min={1000}
-                    max={totalProductPrice}
+                    max={planTotalNgn}
                     step={500}
                     required
                     value={initialDeposit}
