@@ -357,7 +357,7 @@ export async function createPaySmallSmallPlan(params: {
   initialDepositNgn: number;
   minInstallmentNgn: number;
   durationWeeks: number;
-  installmentFrequency: 'weekly' | 'biweekly' | 'monthly' | 'flexible';
+  installmentFrequency: 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'flexible';
   shippingState: string;
   shippingCity: string;
   shippingAddress: string;
@@ -408,7 +408,7 @@ export async function createPaySmallSmallPlan(params: {
       totalPriceNgn: params.totalPriceNgn,
       amountPaidNgn: params.initialDepositNgn,
       outstandingNgn,
-      minInstallmentNgn: Math.max(5000, params.minInstallmentNgn),
+      minInstallmentNgn: Math.max(1000, params.minInstallmentNgn),
       durationWeeks: params.durationWeeks,
       installmentFrequency: params.installmentFrequency,
       status: 'active',
