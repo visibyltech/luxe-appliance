@@ -596,6 +596,7 @@ export async function createBnplApplicationRecord(params: {
       orderId: orderRef.id,
       items: params.items.slice(0, 30),
       totalNgn: params.totalNgn,
+      tenureMonths: 6,
       status: params.status,
       providerMessage: params.providerMessage.slice(0, 500),
       isLiveCredibly: params.isLiveCredibly,
