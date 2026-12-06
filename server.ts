@@ -658,7 +658,7 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
           name: String(item.name).trim(),
           description: String(item.name).trim(),
           brand: String((item as any).brand || 'Luxe Appliances').trim(),
-          category: String((item as any).category || 'Appliances').trim(),
+          category: (() => { const raw = String((item as any).category || '').trim().toUpperCase(); return ['PHONE', 'TABLET', 'LAPTOP', 'ELECTRONICS'].includes(raw) ? raw : 'ELECTRONICS'; })(),
           sku: localSku,
           price: Number(item.unitPriceNgn),
           stockQuantity: Math.max(1, Number(item.quantity || 1)),
