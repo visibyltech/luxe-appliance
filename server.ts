@@ -681,13 +681,29 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
     }
 
     // Find the Credably customer by phone before creating a new profile.
-    const lookup = await crediblyRequest('/customers/lookup', apiKey, origin, {
-      method: 'POST',
-      idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'customer-lookup'),
-      body: { phone: customerPhone },
-    });
-    let customerId = findStringDeep(lookup.data, ['customerId', 'id']);
-    let readyToApply = findBooleanDeep(lookup.data, ['readyToApply', 'canApply']);
+    let lookupData: any = null;
+    try {
+      const lookup = await crediblyRequest('/customers/lookup', apiKey, origin, {
+        method: 'POST',
+        idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'customer-lookup'),
+        body: { phone: customerPhone },
+      });
+      lookupData = lookup.data;
+    } catch (lookupError) {
+      // Credably reports an unknown phone as an API error on some accounts.
+      // Treat only that specific "not found" response as a new customer;
+      // authentication, validation, rate-limit and service errors must still surface.
+      const message = lookupError instanceof Error ? lookupError.message.toLowerCase() : '';
+      const status = Number((lookupError as any)?.status || 0);
+      const isMissingCustomer =
+        status === 404 ||
+        message.includes('no customer has this phone number') ||
+        message.includes('customer not found') ||
+        message.includes('no customer found');
+      if (!isMissingCustomer) throw lookupError;
+    }
+    let customerId = lookupData ? findStringDeep(lookupData, ['customerId', 'id']) : undefined;
+    let readyToApply = lookupData ? findBooleanDeep(lookupData, ['readyToApply', 'canApply']) : undefined;
     let customerWasJustCreated = false;
 
     if (!customerId) {
