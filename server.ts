@@ -838,12 +838,23 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
       providerMessage: 'Credibly has completed its assessment step and created a secure repayment checkout link.',
     });
   } catch (err) {
+    const providerMessage = err instanceof Error ? err.message : 'Unable to complete the Credably application.';
+    if (/dateOfBirth/i.test(providerMessage)) {
+      res.json({
+        configured: Boolean(apiKey),
+        isLiveCredibly: Boolean(apiKey),
+        status: 'awaiting_credentials',
+        checkoutUrl: 'https://customer.credably.ng',
+        providerMessage: 'Credably needs the customer to complete their identity profile, including date of birth, in its secure customer portal before financing can proceed. Continue there to complete those details. No financing decision or approval has been recorded yet.',
+      });
+      return;
+    }
     const status = Number((err as any)?.status) || 502;
     res.status(status >= 400 && status < 600 ? status : 502).json({
       configured: Boolean(apiKey),
       isLiveCredibly: Boolean(apiKey),
       status: 'error',
-      providerMessage: err instanceof Error ? err.message : 'Unable to complete the Credably application.',
+      providerMessage,
     });
   }
 });
