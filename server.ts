@@ -740,17 +740,38 @@ app.post('/api/credibly/apply', requireAuth, async (req: AuthedRequest, res: Res
       return;
     }
 
-    // The merchant API performs the credit assessment; Luxe does not decide eligibility.
-    const started = await crediblyRequest('/installments', apiKey, origin, {
-      method: 'POST',
-      idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'installment-start'),
-      body: {
-        productId: crediblyProductId,
-        downPayment: 0,
-        tenureMonths: 6,
-        customerId,
-      },
-    });
+    // Credably must collect identity details such as date of birth directly
+    // from the customer. Do not ask for those sensitive details on the Luxe
+    // checkout form. If the merchant API requires DOB before creating an
+    // installment, send the customer to Credably's official customer portal
+    // instead of leaving them stuck on a raw validation error.
+    let started: { status: number; data: any };
+    try {
+      started = await crediblyRequest('/installments', apiKey, origin, {
+        method: 'POST',
+        idempotencyKey: crediblyIdempotencyKey(req.auth!.uid, appRef, 'installment-start'),
+        body: {
+          productId: crediblyProductId,
+          downPayment: 0,
+          tenureMonths: 6,
+          customerId,
+        },
+      });
+    } catch (installmentError) {
+      const providerMessage = installmentError instanceof Error ? installmentError.message : '';
+      if (/dateOfBirth/i.test(providerMessage)) {
+        res.json({
+          configured: true,
+          isLiveCredibly: true,
+          status: 'awaiting_credentials',
+          crediblyReference: customerId,
+          checkoutUrl: 'https://customer.credably.ng',
+          providerMessage: 'Credably needs the customer to complete their identity profile, including date of birth, in its secure customer portal before this installment can be created. Continue to Credably to complete those details. No financing decision or approval has been recorded yet.',
+        });
+        return;
+      }
+      throw installmentError;
+    }
     const installmentId = findStringDeep(started.data, ['installmentId', 'id']);
     const state = String(findStringDeep(started.data, ['state', 'status']) || '').toLowerCase();
     if (!installmentId) throw new Error('Credibly did not return an installment ID; no checkout link was created.');
