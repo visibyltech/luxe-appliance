@@ -27,16 +27,18 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // The configured bootstrap administrator is trusted even if Firebase
+    // has not marked that account's email as verified yet.
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'ufuomamolly@gmail.com';
+    }
+
     function isVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && (request.auth.token.email_verified == true || isBootstrappedAdmin());
     }
 
     function isOwner(uid) {
       return isVerified() && request.auth.uid == uid;
-    }
-
-    function isBootstrappedAdmin() {
-      return isVerified() && request.auth.token.email == 'usitakatelvin@gmail.com';
     }
 
     function isAdmin() {
