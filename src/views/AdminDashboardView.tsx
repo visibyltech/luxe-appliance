@@ -387,43 +387,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               )}
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-              <h2 className="font-display text-base font-bold text-slate-950">
-                External API &amp; Deployment Credentials
-              </h2>
-              {integrations && (
-                <div className="space-y-2.5 text-xs">
-                  {[
-                    { name: 'Paystack Checkout & Webhooks', info: integrations.paystack },
-                    { name: 'Credibly BNPL Underwriting', info: integrations.credibly },
-                    { name: 'Cloudinary Media Storage', info: integrations.cloudinary },
-                    { name: 'Resend Email Automation', info: integrations.email },
-                    { name: 'Termii SMS & WhatsApp Cloud', info: integrations.smsWhatsapp },
-                  ].map((row) => (
-                    <div
-                      key={row.name}
-                      className="p-3 rounded-lg border border-slate-200 bg-slate-50 flex items-start justify-between gap-3"
-                    >
-                      <div>
-                        <div className="font-semibold text-slate-900">{row.name}</div>
-                        {!row.info.configured && row.info.missingVars.length > 0 && (
-                          <div className="font-mono text-[11px] text-slate-600 mt-0.5">
-                            Required: {row.info.missingVars.join(', ')}
-                          </div>
-                        )}
-                      </div>
-                      <span
-                        className={`font-semibold shrink-0 ${
-                          row.info.configured ? 'text-blue-700' : 'text-amber-700'
-                        }`}
-                      >
-                        {row.info.configured ? 'Configured' : 'Env Needed'}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       )}
