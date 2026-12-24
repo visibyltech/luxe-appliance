@@ -52,16 +52,16 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     (product?.allowedDurationsWeeks || [4, 8, 12, 24]).join(', ')
   );
   const [approvalStatus, setApprovalStatus] = useState<ProductApprovalStatus>(
-    product?.approvalStatus || (isNew ? 'Pending Admin Approval' : 'Published')
+    product?.approvalStatus || 'Published'
   );
   const [needsConfirmation, setNeedsConfirmation] = useState(
-    product?.needsConfirmation ?? isNew
+    product?.needsConfirmation ?? false
   );
   const [confirmationNote, setConfirmationNote] = useState(
     product?.confirmationNote || ''
   );
   const [active, setActive] = useState(
-    product?.active ?? (approvalStatus === 'Published')
+    product?.active ?? true
   );
 
   const [uploading, setUploading] = useState(false);
@@ -171,64 +171,6 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
           {isNew ? 'Add New Product' : `Edit ${product?.name}`}
         </h2>
 
-        {(needsConfirmation || approvalStatus === 'Pending Admin Approval') && (
-          <div className="mb-4 p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2">
-            <div className="font-semibold">
-              Verification Required ({approvalStatus})
-            </div>
-            <p className="text-amber-900">
-              {confirmationNote ||
-                'Confirm Naira retail price, physical warehouse stock, specifications, and official product photos before approving & publishing.'}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <div>
-                <label className="block text-[11px] font-semibold text-amber-950 mb-1">
-                  Approval Status
-                </label>
-                <select
-                  value={approvalStatus}
-                  onChange={(e) => {
-                    const next = e.target.value as ProductApprovalStatus;
-                    setApprovalStatus(next);
-                    setActive(next === 'Published');
-                  }}
-                  className="w-full px-2.5 py-1.5 text-xs bg-white border border-amber-300 rounded-lg font-semibold"
-                >
-                  <option value="Pending Admin Approval">Pending Admin Approval</option>
-                  <option value="Published">Published (Live in Store)</option>
-                  <option value="Unpublished">Unpublished (Hidden)</option>
-                </select>
-              </div>
-              <label className="flex items-center gap-2 cursor-pointer pt-4">
-                <input
-                  type="checkbox"
-                  checked={needsConfirmation}
-                  onChange={(e) => setNeedsConfirmation(e.target.checked)}
-                />
-                <span className="font-medium text-amber-950">Flag for price/stock confirmation</span>
-              </label>
-            </div>
-          </div>
-        )}
-
-        {!needsConfirmation && approvalStatus !== 'Pending Admin Approval' && (
-          <div className="mb-4 p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs">
-            <span className="font-semibold text-slate-700">Publication Status:</span>
-            <select
-              value={approvalStatus}
-              onChange={(e) => {
-                const next = e.target.value as ProductApprovalStatus;
-                setApprovalStatus(next);
-                setActive(next === 'Published');
-              }}
-              className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-900"
-            >
-              <option value="Pending Admin Approval">Pending Admin Approval</option>
-              <option value="Published">Published (Live in Store)</option>
-              <option value="Unpublished">Unpublished (Hidden)</option>
-            </select>
-          </div>
-        )}
 
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
